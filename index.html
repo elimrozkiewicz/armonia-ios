@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Armonía" />
-  <link rel="apple-touch-icon" href="icon.jpg?v=18" />
+  <link rel="apple-touch-icon" href="icon.jpg?v=19" />
   <title>Armonía</title>
   <style>
     :root {
@@ -292,7 +292,7 @@
       }
     });
 
-    var STORAGE_KEY = 'armonia_pwa_v15';
+    var STORAGE_KEY = 'armonia_pwa_v16';
     var QUOTES = [
       '„Spokój zaczyna się tam, gdzie przestajesz spieszyć się z samym sobą.”',
       '„Małe kroki powtarzane codziennie budują trwałą równowagę.”',
@@ -303,6 +303,15 @@
 
     function currentMonthKey() {
       var d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    }
+
+    function prevMonthKey(monthKey) {
+      var parts = String(monthKey || currentMonthKey()).split('-');
+      var y = parseInt(parts[0], 10);
+      var m = parseInt(parts[1], 10);
+      if (!y || !m) return currentMonthKey();
+      var d = new Date(y, m - 2, 1);
       return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
     }
 
@@ -335,7 +344,7 @@
     };
 
     try {
-      var saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('armonia_pwa_v14') || localStorage.getItem('armonia_pwa_v13') || localStorage.getItem('armonia_pwa_v12') || localStorage.getItem('armonia_pwa_v11');
+      var saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('armonia_pwa_v15') || localStorage.getItem('armonia_pwa_v14') || localStorage.getItem('armonia_pwa_v13') || localStorage.getItem('armonia_pwa_v12') || localStorage.getItem('armonia_pwa_v11');
       if (saved) {
         var parsed = JSON.parse(saved);
         if (parsed && typeof parsed === 'object') {
@@ -531,7 +540,8 @@
       for (var i = 0; i < list.length; i++) {
         var p = list[i];
         var start = p.startMonth || currentMonthKey();
-        if (start <= m) out.push(p);
+        var end = p.endMonth || null;
+        if (start <= m && (!end || m <= end)) out.push(p);
       }
       return out;
     }
@@ -593,11 +603,12 @@
           var p = recurringActive[r];
           var pSign = p.type === 'income' ? '+' : '-';
           var pColor = p.type === 'income' ? 'var(--forest)' : 'var(--ink)';
+          var rangeText = t('od ', 'from ') + (p.startMonth || month) + (p.endMonth ? ' ' + t('do ', 'to ') + p.endMonth : '');
           recRows += '<div class="row">' +
             '<div><strong>' + p.title + '</strong><span class="chip-tag">' + (p.category || 'Inne') + '</span>' +
-            '<span class="muted" style="display:block;font-size:11px">' + t('od ', 'from ') + (p.startMonth || month) + '</span></div>' +
+            '<span class="muted" style="display:block;font-size:11px">' + rangeText + '</span></div>' +
             '<div class="row-right"><strong style="color:' + pColor + '">' + pSign + Number(p.amount) + ' zł</strong>' +
-            '<button type="button" class="btn ghost sm" onclick="deleteRecurring(' + p.id + ')">×</button></div></div>';
+            '<button type="button" class="btn ghost sm" title="' + t('Zatrzymaj od tego miesiąca', 'Stop from this month') + '" onclick="stopRecurring(' + p.id + ')">×</button></div></div>';
         }
       } else {
         recRows = '<p class="muted">' + t('Brak płatności comiesięcznych aktywnych w tym miesiącu.', 'No recurring payments active in this month.') + '</p>';
@@ -717,15 +728,26 @@
         amount: amount,
         type: typeEl ? typeEl.value : 'expense',
         category: catEl ? catEl.value : 'Inne',
-        startMonth: startMonth
+        startMonth: startMonth,
+        endMonth: null
       });
       save(); render();
     }
 
-    function deleteRecurring(id) {
+    function stopRecurring(id) {
+      var month = state.finMonth || currentMonthKey();
+      var prev = prevMonthKey(month);
       var next = [];
       for (var i = 0; i < state.recurringPayments.length; i++) {
-        if (state.recurringPayments[i].id !== id) next.push(state.recurringPayments[i]);
+        var p = state.recurringPayments[i];
+        if (p.id === id) {
+          var start = p.startMonth || currentMonthKey();
+          if (month <= start) {
+            continue;
+          }
+          p.endMonth = prev;
+        }
+        next.push(p);
       }
       state.recurringPayments = next;
       save(); render();
