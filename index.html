@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Armonía" />
-  <link rel="apple-touch-icon" href="icon.jpg?v=13" />
+  <link rel="apple-touch-icon" href="icon.jpg?v=14" />
   <title>Armonía</title>
   <style>
     :root {
@@ -278,7 +278,7 @@
       }
     });
 
-    var STORAGE_KEY = 'armonia_pwa_v10';
+    var STORAGE_KEY = 'armonia_pwa_v11';
     var QUOTES = [
       '„Spokój zaczyna się tam, gdzie przestajesz spieszyć się z samym sobą.”',
       '„Małe kroki powtarzane codziennie budują trwałą równowagę.”',
@@ -300,13 +300,10 @@
       events: { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] },
       water: 0,
       finMonth: currentMonthKey(),
-      savingsGoalName: 'Poduszka bezpieczeństwa',
-      savingsGoalTarget: 10000,
-      savingsSaved: 2500,
-      entries: [
-        { id: 1, title: 'Wynagrodzenie', amount: 5500, type: 'income', category: 'Praca', month: currentMonthKey() },
-        { id: 2, title: 'Zakupy spożywcze', amount: 340, type: 'expense', category: 'Jedzenie', month: currentMonthKey() }
-      ],
+      savingsGoalName: '',
+      savingsGoalTarget: 0,
+      savingsSaved: 0,
+      entries: [],
       meals: [
         { id: 1, name: 'Owsianka z jagodami', done: true },
         { id: 2, name: 'Sałatka z łososiem', done: false }
@@ -510,9 +507,12 @@
       var exp = sumMonth(list, 'expense');
       var bal = inc - exp;
 
-      var target = Math.max(1, Number(state.savingsGoalTarget) || 10000);
+      var target = Math.max(0, Number(state.savingsGoalTarget) || 0);
       var saved = Math.max(0, Number(state.savingsSaved) || 0);
-      var pct = Math.min(100, Math.round((saved / target) * 100));
+      var pct = target > 0 ? Math.min(100, Math.round((saved / target) * 100)) : 0;
+      var goalTitle = (state.savingsGoalName && state.savingsGoalName.trim())
+        ? state.savingsGoalName.trim()
+        : t('Cel oszczędnościowy', 'Savings goal');
 
       var catOpts = '';
       for (var c = 0; c < FIN_CATEGORIES.length; c++) {
@@ -549,7 +549,7 @@
         '<div class="card">' +
         '<p class="label">' + t('Nowy wpis', 'New entry') + '</p>' +
         '<div class="form-row">' +
-        '<input id="fTitle" placeholder="' + t('Tytuł (np. Czynsz)', 'Title') + '" />' +
+        '<input id="fTitle" placeholder="' + t('Tytuł', 'Title') + '" />' +
         '<input id="fAmt" type="number" min="0" step="0.01" placeholder="' + t('Kwota', 'Amount') + '" />' +
         '</div>' +
         '<div class="form-row">' +
@@ -561,12 +561,20 @@
 
         '<div class="card">' +
         '<div class="form-row" style="justify-content:space-between;align-items:center;margin-bottom:4px">' +
-        '<p class="label" style="margin:0">' + (state.savingsGoalName || t('Cel oszczędnościowy', 'Savings goal')) + '</p>' +
+        '<p class="label" style="margin:0">' + goalTitle + '</p>' +
         '<span class="muted">' + saved + ' / ' + target + ' zł (' + pct + '%)</span>' +
         '</div>' +
         '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
+        '<div class="form-row">' +
+        '<input id="goalName" value="' + (state.savingsGoalName || '').replace(/"/g, '&quot;') + '" placeholder="' + t('Nazwa celu...', 'Goal name...') + '" />' +
+        '<input id="goalTarget" type="number" min="0" step="0.01" value="' + (target || '') + '" placeholder="' + t('Kwota celu...', 'Target amount...') + '" />' +
+        '</div>' +
+        '<div class="form-row">' +
+        '<button type="button" class="btn ghost sm" onclick="saveGoal()">' + t('Zapisz cel', 'Save goal') + '</button>' +
+        '<button type="button" class="btn ghost sm" onclick="resetSavings()">' + t('Wyzeruj cel', 'Reset goal') + '</button>' +
+        '</div>' +
         '<div class="form-row" style="margin-bottom:0">' +
-        '<input id="savAdd" type="number" min="0" placeholder="' + t('Dopłać kwotę...', 'Add amount...') + '" />' +
+        '<input id="savAdd" type="number" min="0" step="0.01" placeholder="' + t('Dopłać kwotę...', 'Add amount...') + '" />' +
         '<button type="button" class="btn gold sm" onclick="addSavings()">' + t('Dopłać', 'Add') + '</button>' +
         '</div></div>' +
 
@@ -599,6 +607,22 @@
         if (state.entries[i].id !== id) next.push(state.entries[i]);
       }
       state.entries = next;
+      save(); render();
+    }
+
+    function saveGoal() {
+      var nameEl = document.getElementById('goalName');
+      var targetEl = document.getElementById('goalTarget');
+      state.savingsGoalName = nameEl ? nameEl.value.trim() : '';
+      var target = targetEl ? Number(targetEl.value) : 0;
+      state.savingsGoalTarget = (!isNaN(target) && target > 0) ? target : 0;
+      save(); render();
+    }
+
+    function resetSavings() {
+      state.savingsGoalName = '';
+      state.savingsGoalTarget = 0;
+      state.savingsSaved = 0;
       save(); render();
     }
 
