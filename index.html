@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Armonía" />
-  <link rel="apple-touch-icon" href="icon.jpg?v=26" />
+  <link rel="apple-touch-icon" href="icon.jpg?v=27" />
   <title>Armonía</title>
   <style>
     :root {
@@ -434,7 +434,7 @@
       }
     });
 
-    var STORAGE_KEY = 'armonia_pwa_v23';
+    var STORAGE_KEY = 'armonia_pwa_v24';
     var QUOTES = [
       '„Spokój zaczyna się tam, gdzie przestajesz spieszyć się z samym sobą.”',
       '„Małe kroki powtarzane codziennie budują trwałą równowagę.”',
@@ -607,6 +607,7 @@
 
     try {
       var saved = localStorage.getItem(STORAGE_KEY)
+        || localStorage.getItem('armonia_pwa_v23')
         || localStorage.getItem('armonia_pwa_v22')
         || localStorage.getItem('armonia_pwa_v21')
         || localStorage.getItem('armonia_pwa_v20')
@@ -810,6 +811,40 @@
       }
     }
 
+    function renderTodoCard() {
+      var todos = Array.isArray(state.todoList) ? state.todoList : [];
+      var todoDone = 0;
+      var todoRows = '';
+      if (todos.length) {
+        for (var j = 0; j < todos.length; j++) {
+          var td = todos[j];
+          if (td.done) todoDone++;
+          todoRows += '<div class="row">' +
+            '<div style="display:flex;align-items:center;gap:10px">' +
+            '<button type="button" class="check-btn' + (td.done ? ' done' : '') + '" onclick="toggleTodoItem(' + td.id + ')">' + (td.done ? '✓' : '') + '</button>' +
+            '<span style="' + (td.done ? 'text-decoration:line-through;color:var(--muted)' : '') + '">' + td.text + '</span>' +
+            '</div>' +
+            '<button type="button" class="btn ghost sm" onclick="deleteTodoItem(' + td.id + ')">×</button></div>';
+        }
+      } else {
+        todoRows = '<p class="muted">' + t('Brak zadań na dzisiaj.', 'No tasks for today.') + '</p>';
+      }
+      var todoPct = todos.length ? Math.round((todoDone / todos.length) * 100) : 0;
+
+      return '<div class="card">' +
+        '<div class="goal-head">' +
+        '<p class="label" style="margin:0">' + t('To-do list (zeruje się codziennie)', 'To-do list (resets daily)') + '</p>' +
+        '<span class="muted" style="font-size:12px">' + todoDone + ' / ' + todos.length + ' (' + todoPct + '%)</span>' +
+        '</div>' +
+        '<div class="progress-track"><div class="progress-fill" style="width:' + todoPct + '%"></div></div>' +
+        '<div class="form-row">' +
+        '<input id="todoIn" placeholder="' + t('Zadanie na dzisiaj...', 'Task for today...') + '" />' +
+        '<button type="button" class="btn gold sm" onclick="addTodoItem()">' + t('Dodaj', 'Add') + '</button>' +
+        '</div>' +
+        todoRows +
+        '</div>';
+    }
+
     function viewHome() {
       var days = weekDays();
       var q = QUOTES[(Number(state.quoteIdx) || 0) % QUOTES.length];
@@ -854,6 +889,7 @@
         '<div class="card water-card"><div><p class="label" style="margin-bottom:2px">' + t('Woda', 'Water') + '</p>' +
         '<div class="val">' + (Number(state.water) || 0) + ' <span style="font-size:13px;color:var(--muted);font-weight:400">' + t('szkl.', 'glasses') + '</span></div></div>' +
         '<div class="counter-btns"><button type="button" class="btn ghost sq" onclick="changeWater(-1)">−</button><button type="button" class="btn sq" onclick="changeWater(1)">+</button></div></div>' +
+        renderTodoCard() +
         '<div class="card"><p class="label">' + t('Kalendarz tygodnia', 'Weekly calendar') + '</p><div class="week-scroll">' + colsHtml + '</div>' + addPanel + '</div>';
     }
 
@@ -1669,39 +1705,7 @@
         habitRows +
         '</div>';
 
-      var todos = Array.isArray(state.todoList) ? state.todoList : [];
-      var todoDone = 0;
-      var todoRows = '';
-      if (todos.length) {
-        for (var j = 0; j < todos.length; j++) {
-          var td = todos[j];
-          if (td.done) todoDone++;
-          todoRows += '<div class="row">' +
-            '<div style="display:flex;align-items:center;gap:10px">' +
-            '<button type="button" class="check-btn' + (td.done ? ' done' : '') + '" onclick="toggleTodoItem(' + td.id + ')">' + (td.done ? '✓' : '') + '</button>' +
-            '<span style="' + (td.done ? 'text-decoration:line-through;color:var(--muted)' : '') + '">' + td.text + '</span>' +
-            '</div>' +
-            '<button type="button" class="btn ghost sm" onclick="deleteTodoItem(' + td.id + ')">×</button></div>';
-        }
-      } else {
-        todoRows = '<p class="muted">' + t('Brak zadań na dzisiaj.', 'No tasks for today.') + '</p>';
-      }
-      var todoPct = todos.length ? Math.round((todoDone / todos.length) * 100) : 0;
-
-      var todoCard = '<div class="card">' +
-        '<div class="goal-head">' +
-        '<p class="label" style="margin:0">' + t('To-do list (zeruje się codziennie)', 'To-do list (resets daily)') + '</p>' +
-        '<span class="muted" style="font-size:12px">' + todoDone + ' / ' + todos.length + ' (' + todoPct + '%)</span>' +
-        '</div>' +
-        '<div class="progress-track"><div class="progress-fill" style="width:' + todoPct + '%"></div></div>' +
-        '<div class="form-row">' +
-        '<input id="todoIn" placeholder="' + t('Zadanie na dzisiaj...', 'Task for today...') + '" />' +
-        '<button type="button" class="btn gold sm" onclick="addTodoItem()">' + t('Dodaj', 'Add') + '</button>' +
-        '</div>' +
-        todoRows +
-        '</div>';
-
-      return morningCard + eveningCard + habitsCard + todoCard;
+      return morningCard + eveningCard + habitsCard;
     }
 
     /* DIETA */
