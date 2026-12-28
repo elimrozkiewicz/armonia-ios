@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Armonía" />
-  <link rel="apple-touch-icon" href="icon.jpg?v=19" />
+  <link rel="apple-touch-icon" href="icon.jpg?v=20" />
   <title>Armonía</title>
   <style>
     :root {
@@ -292,7 +292,7 @@
       }
     });
 
-    var STORAGE_KEY = 'armonia_pwa_v16';
+    var STORAGE_KEY = 'armonia_pwa_v17';
     var QUOTES = [
       '„Spokój zaczyna się tam, gdzie przestajesz spieszyć się z samym sobą.”',
       '„Małe kroki powtarzane codziennie budują trwałą równowagę.”',
@@ -344,7 +344,7 @@
     };
 
     try {
-      var saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('armonia_pwa_v15') || localStorage.getItem('armonia_pwa_v14') || localStorage.getItem('armonia_pwa_v13') || localStorage.getItem('armonia_pwa_v12') || localStorage.getItem('armonia_pwa_v11');
+      var saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('armonia_pwa_v16') || localStorage.getItem('armonia_pwa_v15') || localStorage.getItem('armonia_pwa_v14') || localStorage.getItem('armonia_pwa_v13') || localStorage.getItem('armonia_pwa_v12') || localStorage.getItem('armonia_pwa_v11');
       if (saved) {
         var parsed = JSON.parse(saved);
         if (parsed && typeof parsed === 'object') {
@@ -663,7 +663,6 @@
         '<div class="form-row">' +
         '<select id="rType"><option value="expense">' + t('Wydatek', 'Expense') + '</option><option value="income">' + t('Przychód', 'Income') + '</option></select>' +
         '<select id="rCat">' + catOpts + '</select>' +
-        '<input id="rStart" type="month" value="' + month + '" style="max-width:155px" />' +
         '</div>' +
         '<button type="button" class="btn gold" onclick="addRecurring()">' + t('Dodaj płatność comiesięczną', 'Add recurring payment') + '</button>' +
         '<div style="margin-top:10px">' + recRows + '</div>' +
@@ -715,12 +714,11 @@
       var amtEl = document.getElementById('rAmt');
       var typeEl = document.getElementById('rType');
       var catEl = document.getElementById('rCat');
-      var startEl = document.getElementById('rStart');
       if (!titleEl || !amtEl) return;
       var title = titleEl.value.trim();
       var amount = Number(amtEl.value);
       if (!title || !amount || amount <= 0) return;
-      var startMonth = (startEl && startEl.value) ? startEl.value : (state.finMonth || currentMonthKey());
+      var startMonth = state.finMonth || currentMonthKey();
       if (!Array.isArray(state.recurringPayments)) state.recurringPayments = [];
       state.recurringPayments.unshift({
         id: Date.now(),
