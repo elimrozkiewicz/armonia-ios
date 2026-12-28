@@ -436,4 +436,65 @@ struct SettingsView: View {
                     }
                 }
 
-                Section(language == .pl ? "Kopia zapasowa (hasło)" : "Encrypted backup
+                Section(language == .pl ? "Kopia zapasowa (hasło)" : "Encrypted backup (password)") {
+                    SecureField(language == .pl ? "Hasło kopii zapasowej" : "Backup password", text: $backupPassword)
+
+                    HStack {
+                        Button(language == .pl ? "Szyfruj" : "Encrypt") {
+                            do {
+                                let payload = ArmoniaBackupPayload(
+                                    createdAt: Date(),
+                                    language: language.rawValue,
+                                    waterGlasses: waterGlasses,
+                                    stepCount: stepCount,
+                                    quoteFavorite: quoteFavorite,
+                                    notes: entries.map(\.title)
+                                )
+                                let data = try BackupService.encrypt(payload: payload, password: backupPassword)
+                                backupBlob = String(decoding: data, as: UTF8.self)
+                                statusMessage = language == .pl ? "Utworzono zaszyfrowaną kopię." : "Encrypted backup created."
+                            } catch {
+                                statusMessage = error.localizedDescription
+                            }
+                        }
+
+                        Spacer()
+
+                        Button(language == .pl ? "Odszyfruj" : "Decrypt") {
+                            do {
+                                guard let data = backupBlob.data(using: .utf8) else { return }
+                                let payload = try BackupService.decrypt(data: data, password: backupPassword)
+                                waterGlasses = payload.waterGlasses
+                                stepCount = payload.stepCount
+                                quoteFavorite = payload.quoteFavorite
+                                statusMessage = language == .pl ? "Przywrócono dane z kopii." : "Backup restored."
+                            } catch {
+                                statusMessage = error.localizedDescription
+                            }
+                        }
+                    }
+
+                    if !backupBlob.isEmpty {
+                        TextEditor(text: $backupBlob)
+                            .frame(height: 90)
+                            .font(.caption2)
+                    }
+                }
+
+                if !statusMessage.isEmpty {
+                    Section {
+                        Text(statusMessage)
+                            .font(.footnote)
+                            .foregroundStyle(ArmoniaPalette.forestDark)
+                    }
+                }
+            }
+            .navigationTitle(language == .pl ? "Ustawienia" : "Settings")
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(language == .pl ? "Gotowe" : "Done") { dismiss() }
+                }
+            }
+        }
+    }
+}
