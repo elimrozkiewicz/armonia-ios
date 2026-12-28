@@ -61,6 +61,72 @@ struct CategoryDetailView: View {
             ArmoniaPalette.sageBg.ignoresSafeArea()
 
             List {
+                if category == .finances {
+                    Section {
+                        NavigationLink {
+                            FinanceView(language: language)
+                        } label: {
+                            Label(
+                                language == .pl ? "Otwórz budżet i rejestr wpisów" : "Open budget & entries log",
+                                systemImage: "wallet.pass"
+                            )
+                            .foregroundStyle(ArmoniaPalette.forestDark)
+                        }
+                    }
+                }
+
+                if category == .diet {
+                    Section {
+                        NavigationLink {
+                            DietPlannerView(language: language)
+                        } label: {
+                            Label(
+                                language == .pl ? "Planer posiłków i lista zakupów" : "Meal planner & shopping list",
+                                systemImage: "fork.knife"
+                            )
+                            .foregroundStyle(ArmoniaPalette.forestDark)
+                        }
+
+                        NavigationLink {
+                            DietCalculatorsView(language: language)
+                        } label: {
+                            Label(
+                                language == .pl ? "Kalkulatory PPM / PAL / CMP / BMI / WHR" : "BMR / PAL / TDEE / BMI / WHR calculators",
+                                systemImage: "function"
+                            )
+                            .foregroundStyle(ArmoniaPalette.forestDark)
+                        }
+                    }
+                }
+
+                if category == .meditation {
+                    Section {
+                        NavigationLink {
+                            MeditationView(language: language)
+                        } label: {
+                            Label(
+                                language == .pl ? "Timer oddechu i wdzięczność" : "Breathing timer & gratitude",
+                                systemImage: "sparkles"
+                            )
+                            .foregroundStyle(ArmoniaPalette.forestDark)
+                        }
+                    }
+                }
+
+                if category == .habits {
+                    Section {
+                        NavigationLink {
+                            HabitsView(language: language)
+                        } label: {
+                            Label(
+                                language == .pl ? "Rutyny, nawyki i cele" : "Routines, habits & goals",
+                                systemImage: "checklist"
+                            )
+                            .foregroundStyle(ArmoniaPalette.forestDark)
+                        }
+                    }
+                }
+
                 Section(language == .pl ? "Moduły (offline)" : "Modules (offline)") {
                     ForEach(category.items(language: language), id: \.self) { item in
                         Button {
