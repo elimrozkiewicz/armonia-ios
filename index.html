@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Armonía" />
-  <link rel="apple-touch-icon" href="icon.jpg?v=9" />
+  <link rel="apple-touch-icon" href="icon.jpg?v=11" />
   <title>Armonía</title>
   <style>
     :root {
@@ -116,8 +116,14 @@
       margin-top: 10px;
       gap: 8px;
     }
+    .water-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
     .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .val { font-size: 24px; font-weight: 600; color: var(--forest); margin: 4px 0 10px; }
+    .val { font-size: 26px; font-weight: 600; color: var(--forest); margin: 2px 0 0; }
     .counter-btns { display: flex; gap: 8px; }
     .btn {
       background: var(--forest);
@@ -132,9 +138,9 @@
     .btn.gold { background: var(--gold-deep); }
     .btn.ghost { background: var(--surface-soft); color: var(--forest); }
     .btn.sm { width: auto; padding: 7px 12px; font-size: 12px; border-radius: 999px; }
-    .btn.sq { width: 42px; height: 36px; padding: 0; font-size: 18px; font-weight: 600; border-radius: 10px; }
+    .btn.sq { width: 44px; height: 40px; padding: 0; font-size: 19px; font-weight: 600; border-radius: 11px; }
     .form-row { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
-    .form-row input, .form-row select { flex: 1 1 120px; margin: 0; }
+    .form-row input, .form-row select { flex: 1 1 110px; margin: 0; }
     input, select {
       width: 100%;
       padding: 9px 11px;
@@ -144,28 +150,43 @@
       background: var(--bg);
       color: var(--ink);
     }
-    .steps-input { margin-bottom: 0; font-size: 14px; padding: 8px 10px; }
-    .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 12px; }
-    .day {
+    .week-full { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+    .day-block {
       border: 1px solid var(--line);
       background: var(--bg);
-      border-radius: 12px;
-      padding: 8px 2px;
-      text-align: center;
-      cursor: pointer;
-      color: var(--ink);
+      border-radius: 13px;
+      padding: 10px 12px;
     }
-    .day.active { background: var(--forest); border-color: var(--forest); color: var(--gold); }
-    .day small { display: block; font-size: 10px; }
-    .day strong { display: block; font-size: 14px; margin-top: 2px; }
-    .day-dot {
-      width: 5px;
-      height: 5px;
-      border-radius: 999px;
-      background: var(--gold-deep);
-      margin: 4px auto 0;
+    .day-block-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
     }
-    .day.active .day-dot { background: var(--gold); }
+    .day-block-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--forest);
+    }
+    .day-block-date {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .ev-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 0;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .ev-time {
+      font-weight: 600;
+      color: var(--gold-deep);
+      margin-right: 6px;
+      font-variant-numeric: tabular-nums;
+    }
     .row {
       display: flex;
       justify-content: space-between;
@@ -210,7 +231,7 @@
       }
     });
 
-    var STORAGE_KEY = 'armonia_pwa_v6';
+    var STORAGE_KEY = 'armonia_pwa_v8';
     var QUOTES = [
       '„Spokój zaczyna się tam, gdzie przestajesz spieszyć się z samym sobą.”',
       '„Małe kroki powtarzane codziennie budują trwałą równowagę.”',
@@ -221,11 +242,9 @@
     var state = {
       lang: 'pl',
       screen: 'home',
-      day: 0,
       quoteIdx: 0,
       events: { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] },
       water: 0,
-      steps: 0,
       entries: [
         { id: 1, title: 'Wynagrodzenie', amount: 5500, type: 'income' },
         { id: 2, title: 'Zakupy', amount: 340, type: 'expense' }
@@ -281,15 +300,19 @@
     function t(pl, en) { return state.lang === 'pl' ? pl : en; }
 
     function weekDays() {
-      var pl = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb', 'Nd'];
-      var en = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      var pl = ['Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota', 'Niedziela'];
+      var en = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
       var now = new Date();
       var offset = (now.getDay() + 6) % 7;
       var mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset);
       var out = [];
       for (var i = 0; i < 7; i++) {
         var d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i);
-        out.push({ i: i, label: (state.lang === 'pl' ? pl : en)[i], num: d.getDate() });
+        out.push({
+          i: i,
+          label: (state.lang === 'pl' ? pl : en)[i],
+          num: d.getDate() + '.' + String(d.getMonth() + 1).padStart(2, '0')
+        });
       }
       return out;
     }
@@ -319,13 +342,6 @@
       render();
     }
 
-    function setSteps(val) {
-      var n = parseInt(val, 10);
-      state.steps = isNaN(n) || n < 0 ? 0 : n;
-      save();
-      render();
-    }
-
     function nextQuote() {
       state.quoteIdx = ((Number(state.quoteIdx) || 0) + 1) % QUOTES.length;
       save();
@@ -334,28 +350,36 @@
 
     function viewHome() {
       var days = weekDays();
-      var sel = state.day || 0;
-      if (!Array.isArray(state.events[sel])) state.events[sel] = [];
-      var evs = state.events[sel];
       var q = QUOTES[(Number(state.quoteIdx) || 0) % QUOTES.length];
 
-      var dayHtml = '';
-      for (var i = 0; i < days.length; i++) {
-        var d = days[i];
-        var hasEv = Array.isArray(state.events[d.i]) && state.events[d.i].length > 0;
-        dayHtml += '<button type="button" class="day' + (d.i === sel ? ' active' : '') + '" onclick="state.day=' + d.i + ';save();render();">' +
-          '<small>' + d.label + '</small><strong>' + d.num + '</strong>' +
-          (hasEv ? '<span class="day-dot"></span>' : '<span style="display:block;height:9px"></span>') +
-          '</button>';
+      var dayOptions = '';
+      for (var k = 0; k < days.length; k++) {
+        dayOptions += '<option value="' + days[k].i + '">' + days[k].label + ' (' + days[k].num + ')</option>';
       }
 
-      var evHtml = '';
-      if (evs.length) {
-        for (var j = 0; j < evs.length; j++) {
-          evHtml += '<div class="row"><span>' + evs[j] + '</span><button type="button" class="btn ghost sm" onclick="delEvent(' + j + ')">×</button></div>';
+      var weekHtml = '';
+      for (var i = 0; i < days.length; i++) {
+        var d = days[i];
+        var list = Array.isArray(state.events[d.i]) ? state.events[d.i] : [];
+        var itemsHtml = '';
+        if (list.length) {
+          for (var j = 0; j < list.length; j++) {
+            var ev = list[j];
+            var timeText = (ev && ev.time) ? '<span class="ev-time">' + ev.time + '</span>' : '';
+            var titleText = (typeof ev === 'string') ? ev : (ev.title || '');
+            itemsHtml += '<div class="ev-item"><span>' + timeText + titleText + '</span><button type="button" class="btn ghost sm" onclick="delEvent(' + d.i + ',' + j + ')">×</button></div>';
+          }
+        } else {
+          itemsHtml = '<p class="muted" style="font-size:12px">' + t('Brak wydarzeń', 'No events') + '</p>';
         }
-      } else {
-        evHtml = '<p class="muted" style="text-align:center">' + t('Brak wydarzeń w tym dniu.', 'No events for this day.') + '</p>';
+
+        weekHtml += '<div class="day-block">' +
+          '<div class="day-block-head">' +
+          '<span class="day-block-title">' + d.label + '</span>' +
+          '<span class="day-block-date">' + d.num + '</span>' +
+          '</div>' +
+          itemsHtml +
+          '</div>';
       }
 
       return '<div class="card">' +
@@ -364,10 +388,9 @@
         '<div class="quote-footer"><span class="muted">Armonía</span><button type="button" class="btn ghost sm" onclick="nextQuote()">' + t('Nowy cytat', 'New quote') + '</button></div>' +
         '</div>' +
 
-        '<div class="grid2">' +
-        '<div class="card">' +
-        '<p class="label">' + t('Woda', 'Water') + '</p>' +
-        '<div class="val">' + (Number(state.water) || 0) + ' <span style="font-size:13px;color:var(--muted);font-weight:400">' + t('szkl.', 'glasses') + '</span></div>' +
+        '<div class="card water-card">' +
+        '<div><p class="label" style="margin-bottom:2px">' + t('Woda', 'Water') + '</p>' +
+        '<div class="val">' + (Number(state.water) || 0) + ' <span style="font-size:13px;color:var(--muted);font-weight:400">' + t('szkl.', 'glasses') + '</span></div></div>' +
         '<div class="counter-btns">' +
         '<button type="button" class="btn ghost sq" onclick="changeWater(-1)">−</button>' +
         '<button type="button" class="btn sq" onclick="changeWater(1)">+</button>' +
@@ -375,32 +398,39 @@
         '</div>' +
 
         '<div class="card">' +
-        '<p class="label">' + t('Kroki', 'Steps') + '</p>' +
-        '<div class="val">' + (Number(state.steps) || 0) + '</div>' +
-        '<input type="number" min="0" inputmode="numeric" class="steps-input" value="' + (Number(state.steps) || 0) + '" placeholder="' + t('Wpisz kroki', 'Enter steps') + '" onchange="setSteps(this.value)" />' +
+        '<p class="label">' + t('Kalendarz tygodnia', 'Weekly calendar') + '</p>' +
+        '<div class="form-row">' +
+        '<select id="evDay">' + dayOptions + '</select>' +
+        '<input id="evTime" type="time" aria-label="Godzina" />' +
         '</div>' +
+        '<div class="form-row">' +
+        '<input id="evIn" placeholder="' + t('Wpisz wydarzenie...', 'Enter event...') + '" />' +
+        '<button type="button" class="btn gold sm" onclick="addEvent()">' + t('Dodaj', 'Add') + '</button>' +
         '</div>' +
-
-        '<div class="card">' +
-        '<p class="label" style="text-align:center">' + t('Kalendarz tygodnia', 'Weekly calendar') + '</p>' +
-        '<div class="week">' + dayHtml + '</div>' +
-        '<div class="form-row"><input id="evIn" placeholder="' + t('Dodaj wydarzenie...', 'Add event...') + '" /><button type="button" class="btn gold sm" onclick="addEvent()">' + t('Dodaj', 'Add') + '</button></div>' +
-        evHtml +
+        '<div class="week-full">' + weekHtml + '</div>' +
         '</div>';
     }
 
     function addEvent() {
-      var el = document.getElementById('evIn');
-      if (!el || !el.value.trim()) return;
-      var sel = state.day || 0;
-      if (!Array.isArray(state.events[sel])) state.events[sel] = [];
-      state.events[sel].unshift(el.value.trim());
-      save(); render();
+      var dayEl = document.getElementById('evDay');
+      var timeEl = document.getElementById('evTime');
+      var textEl = document.getElementById('evIn');
+      if (!textEl || !textEl.value.trim()) return;
+      var day = dayEl ? parseInt(dayEl.value, 10) : 0;
+      var time = timeEl ? timeEl.value : '';
+      if (!Array.isArray(state.events[day])) state.events[day] = [];
+      state.events[day].push({ time: time, title: textEl.value.trim() });
+      state.events[day].sort(function (a, b) {
+        return (a.time || '99:99').localeCompare(b.time || '99:99');
+      });
+      save();
+      render();
     }
-    function delEvent(idx) {
-      var sel = state.day || 0;
-      state.events[sel].splice(idx, 1);
-      save(); render();
+    function delEvent(day, idx) {
+      if (!Array.isArray(state.events[day])) return;
+      state.events[day].splice(idx, 1);
+      save();
+      render();
     }
 
     function sumEntries(type) {
