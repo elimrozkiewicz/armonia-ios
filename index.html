@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Armonía" />
-  <link rel="apple-touch-icon" href="icon.jpg?v=20" />
+  <link rel="apple-touch-icon" href="icon.jpg?v=21" />
   <title>Armonía</title>
   <style>
     :root {
@@ -145,6 +145,7 @@
     }
     .btn.gold { background: var(--gold-deep); }
     .btn.ghost { background: var(--surface-soft); color: var(--forest); }
+    .btn.active-pill { background: var(--forest); color: var(--gold); font-weight: 600; }
     .btn.sm { width: auto; padding: 7px 12px; font-size: 12px; border-radius: 999px; }
     .btn.sq { width: 44px; height: 40px; padding: 0; font-size: 19px; font-weight: 600; border-radius: 11px; }
     .form-row { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
@@ -259,7 +260,16 @@
     .row:last-child { border-bottom: 0; padding-bottom: 0; }
     .row-right { display: flex; align-items: center; gap: 8px; }
     .muted { color: var(--muted); font-size: 13px; margin: 0; }
-    .timer { font-size: 44px; font-weight: 300; text-align: center; color: var(--forest); margin: 8px 0 14px; }
+    .timer { font-size: 44px; font-weight: 300; text-align: center; color: var(--forest); margin: 8px 0 10px; font-variant-numeric: tabular-nums; }
+    .breath-box {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+    .breath-phase { font-size: 15px; font-weight: 600; color: var(--forest); }
   </style>
 </head>
 <body>
@@ -292,7 +302,7 @@
       }
     });
 
-    var STORAGE_KEY = 'armonia_pwa_v17';
+    var STORAGE_KEY = 'armonia_pwa_v18';
     var QUOTES = [
       '„Spokój zaczyna się tam, gdzie przestajesz spieszyć się z samym sobą.”',
       '„Małe kroki powtarzane codziennie budują trwałą równowagę.”',
@@ -304,6 +314,11 @@
     function currentMonthKey() {
       var d = new Date();
       return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    }
+
+    function todayDateLabel() {
+      var d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     }
 
     function prevMonthKey(monthKey) {
@@ -326,6 +341,11 @@
       goals: [],
       entries: [],
       recurringPayments: [],
+      medDuration: 300,
+      timer: 300,
+      running: false,
+      breathElapsed: 0,
+      gratitude: [],
       meals: [
         { id: 1, name: 'Owsianka z jagodami', done: true },
         { id: 2, name: 'Sałatka z łososiem', done: false }
@@ -338,13 +358,11 @@
         { id: 1, title: 'Mobilność poranna', minutes: 10, done: false },
         { id: 2, title: 'Spacer', minutes: 30, done: true }
       ],
-      calc: { sex: 'f', age: 34, weight: 65, height: 168, pal: 1.55, waist: 72, hip: 98 },
-      timer: 240,
-      running: false
+      calc: { sex: 'f', age: 34, weight: 65, height: 168, pal: 1.55, waist: 72, hip: 98 }
     };
 
     try {
-      var saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('armonia_pwa_v16') || localStorage.getItem('armonia_pwa_v15') || localStorage.getItem('armonia_pwa_v14') || localStorage.getItem('armonia_pwa_v13') || localStorage.getItem('armonia_pwa_v12') || localStorage.getItem('armonia_pwa_v11');
+      var saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('armonia_pwa_v17') || localStorage.getItem('armonia_pwa_v16') || localStorage.getItem('armonia_pwa_v15') || localStorage.getItem('armonia_pwa_v14') || localStorage.getItem('armonia_pwa_v13') || localStorage.getItem('armonia_pwa_v12') || localStorage.getItem('armonia_pwa_v11');
       if (saved) {
         var parsed = JSON.parse(saved);
         if (parsed && typeof parsed === 'object') {
@@ -365,9 +383,9 @@
               state.goals = [];
             }
           }
-          if (!Array.isArray(state.recurringPayments)) {
-            state.recurringPayments = [];
-          }
+          if (!Array.isArray(state.recurringPayments)) state.recurringPayments = [];
+          if (!Array.isArray(state.gratitude)) state.gratitude = [];
+          state.running = false;
         }
       }
     } catch (e) {}
@@ -385,6 +403,10 @@
       go(s);
     }
     function go(s) {
+      if (state.screen === 'meditation' && s !== 'meditation') {
+        state.running = false;
+        clearInterval(ticker);
+      }
       state.screen = s;
       save();
       render();
@@ -740,9 +762,7 @@
         var p = state.recurringPayments[i];
         if (p.id === id) {
           var start = p.startMonth || currentMonthKey();
-          if (month <= start) {
-            continue;
-          }
+          if (month <= start) continue;
           p.endMonth = prev;
         }
         next.push(p);
@@ -814,23 +834,128 @@
       save(); render();
     }
 
+    function getBreathInfo() {
+      var cycle = (Number(state.breathElapsed) || 0) % 14;
+      if (cycle < 4) {
+        return { phase: t('Wdech', 'Inhale'), sec: cycle + 1, total: 4, pct: Math.round(((cycle + 1) / 4) * 100) };
+      }
+      if (cycle < 8) {
+        return { phase: t('Zatrzymaj', 'Hold'), sec: cycle - 3, total: 4, pct: Math.round(((cycle - 3) / 4) * 100) };
+      }
+      var ex = cycle - 7;
+      return { phase: t('Wydech', 'Exhale'), sec: ex, total: 6, pct: Math.round((ex / 6) * 100) };
+    }
+
+    function setMedDuration(sec) {
+      state.running = false;
+      clearInterval(ticker);
+      state.medDuration = sec;
+      state.timer = sec;
+      state.breathElapsed = 0;
+      save();
+      render();
+    }
+
     function viewMeditation() {
-      var m = String(Math.floor(state.timer / 60));
-      var s = String(state.timer % 60);
+      var secTotal = Math.max(0, Number(state.timer) || 0);
+      var m = String(Math.floor(secTotal / 60));
+      var s = String(secTotal % 60);
       if (m.length < 2) m = '0' + m;
       if (s.length < 2) s = '0' + s;
-      return '<div class="card"><p class="label">' + t('Medytacja', 'Meditation') + '</p><div class="timer">' + m + ':' + s + '</div><div class="grid2"><button type="button" class="btn" onclick="toggleTimer()">' + (state.running ? t('Pauza', 'Pause') : t('Start', 'Start')) + '</button><button type="button" class="btn ghost" onclick="state.running=false;state.timer=240;render();">' + t('Reset', 'Reset') + '</button></div></div>';
+      var dur = Number(state.medDuration) || 300;
+      var b = getBreathInfo();
+
+      var items = Array.isArray(state.gratitude) ? state.gratitude : [];
+      var gratHtml = '';
+      if (items.length) {
+        for (var i = 0; i < items.length; i++) {
+          var g = items[i];
+          gratHtml += '<div class="row"><div><strong>' + g.text + '</strong><span class="muted" style="display:block;font-size:11px">' + (g.date || '') + '</span></div>' +
+            '<button type="button" class="btn ghost sm" onclick="deleteGratitude(' + g.id + ')">×</button></div>';
+        }
+      } else {
+        gratHtml = '<p class="muted">' + t('Brak wpisów wdzięczności.', 'No gratitude entries yet.') + '</p>';
+      }
+
+      return '<div class="card">' +
+        '<p class="label">' + t('Medytacja', 'Meditation') + '</p>' +
+        '<div class="grid3" style="margin-bottom:10px">' +
+        '<button type="button" class="btn ' + (dur === 180 ? 'active-pill' : 'ghost') + '" onclick="setMedDuration(180)">3 min</button>' +
+        '<button type="button" class="btn ' + (dur === 300 ? 'active-pill' : 'ghost') + '" onclick="setMedDuration(300)">5 min</button>' +
+        '<button type="button" class="btn ' + (dur === 600 ? 'active-pill' : 'ghost') + '" onclick="setMedDuration(600)">10 min</button>' +
+        '</div>' +
+        '<div class="timer">' + m + ':' + s + '</div>' +
+        '<div class="breath-box">' +
+        '<div class="breath-phase">' + (state.running ? b.phase + ' · ' + b.sec + '/' + b.total + ' s' : t('Oddech 4-4-6', 'Breathing 4-4-6')) + '</div>' +
+        '<div class="progress-track" style="margin:8px 0 0"><div class="progress-fill" style="width:' + (state.running ? b.pct : 0) + '%"></div></div>' +
+        '</div>' +
+        '<div class="grid2">' +
+        '<button type="button" class="btn" onclick="toggleTimer()">' + (state.running ? t('Pauza', 'Pause') : t('Start', 'Start')) + '</button>' +
+        '<button type="button" class="btn ghost" onclick="resetTimer()">' + t('Reset', 'Reset') + '</button>' +
+        '</div></div>' +
+
+        '<div class="card">' +
+        '<p class="label">' + t('Wdzięczność', 'Gratitude') + '</p>' +
+        '<div class="form-row">' +
+        '<input id="gratIn" placeholder="' + t('Za co dziś dziękujesz?', 'What are you grateful for today?') + '" />' +
+        '<button type="button" class="btn gold sm" onclick="addGratitude()">' + t('Zapisz', 'Save') + '</button>' +
+        '</div>' +
+        gratHtml +
+        '</div>';
     }
+
     var ticker = null;
     function toggleTimer() {
       state.running = !state.running;
       clearInterval(ticker);
       if (state.running) {
+        if ((Number(state.timer) || 0) <= 0) state.timer = Number(state.medDuration) || 300;
         ticker = setInterval(function () {
-          if (state.timer > 0) { state.timer--; render(); }
-          else { state.running = false; clearInterval(ticker); render(); }
+          if (state.timer > 0) {
+            state.timer--;
+            state.breathElapsed = (Number(state.breathElapsed) || 0) + 1;
+            if (state.screen === 'meditation') render();
+          } else {
+            state.running = false;
+            state.breathElapsed = 0;
+            clearInterval(ticker);
+            save();
+            if (state.screen === 'meditation') render();
+          }
         }, 1000);
+      } else {
+        save();
       }
+      render();
+    }
+
+    function resetTimer() {
+      state.running = false;
+      clearInterval(ticker);
+      state.timer = Number(state.medDuration) || 300;
+      state.breathElapsed = 0;
+      save();
+      render();
+    }
+
+    function addGratitude() {
+      var el = document.getElementById('gratIn');
+      if (!el) return;
+      var text = el.value.trim();
+      if (!text) return;
+      if (!Array.isArray(state.gratitude)) state.gratitude = [];
+      state.gratitude.unshift({ id: Date.now(), text: text, date: todayDateLabel() });
+      save();
+      render();
+    }
+
+    function deleteGratitude(id) {
+      var next = [];
+      for (var i = 0; i < state.gratitude.length; i++) {
+        if (state.gratitude[i].id !== id) next.push(state.gratitude[i]);
+      }
+      state.gratitude = next;
+      save();
       render();
     }
 
