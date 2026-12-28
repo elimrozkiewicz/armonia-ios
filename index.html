@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Armonía" />
-  <link rel="apple-touch-icon" href="icon.jpg?v=21" />
+  <link rel="apple-touch-icon" href="icon.jpg?v=22" />
   <title>Armonía</title>
   <style>
     :root {
@@ -260,16 +260,54 @@
     .row:last-child { border-bottom: 0; padding-bottom: 0; }
     .row-right { display: flex; align-items: center; gap: 8px; }
     .muted { color: var(--muted); font-size: 13px; margin: 0; }
-    .timer { font-size: 44px; font-weight: 300; text-align: center; color: var(--forest); margin: 8px 0 10px; font-variant-numeric: tabular-nums; }
+    .med-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
     .breath-box {
       background: var(--bg);
       border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 12px;
+      border-radius: 16px;
+      padding: 18px 14px;
       text-align: center;
-      margin-bottom: 12px;
+      margin: 12px 0;
     }
-    .breath-phase { font-size: 15px; font-weight: 600; color: var(--forest); }
+    .breath-counter {
+      font-size: 46px;
+      font-weight: 300;
+      color: var(--forest);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+    .breath-phase { font-size: 16px; font-weight: 600; color: var(--gold-deep); margin-top: 6px; }
+    .prompt-box {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      padding: 11px 12px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .check-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--forest);
+      background: var(--surface);
+      color: var(--forest);
+      font-weight: 700;
+      cursor: pointer;
+      flex: 0 0 28px;
+    }
+    .check-btn.done {
+      background: var(--forest);
+      color: var(--gold);
+    }
   </style>
 </head>
 <body>
@@ -302,7 +340,7 @@
       }
     });
 
-    var STORAGE_KEY = 'armonia_pwa_v18';
+    var STORAGE_KEY = 'armonia_pwa_v19';
     var QUOTES = [
       '„Spokój zaczyna się tam, gdzie przestajesz spieszyć się z samym sobą.”',
       '„Małe kroki powtarzane codziennie budują trwałą równowagę.”',
@@ -310,6 +348,39 @@
       '„Porządek na zewnątrz pomaga uspokoić myśli w środku.”'
     ];
     var FIN_CATEGORIES = ['Dom', 'Jedzenie', 'Transport', 'Zdrowie', 'Praca', 'Inne'];
+    var BREATH_METHODS = {
+      '478': {
+        label: '4-7-8',
+        phases: [
+          { key: 'inhale', pl: 'Wdech', en: 'Inhale', sec: 4 },
+          { key: 'hold', pl: 'Zatrzymaj', en: 'Hold', sec: 7 },
+          { key: 'exhale', pl: 'Wydech', en: 'Exhale', sec: 8 }
+        ]
+      },
+      'box': {
+        label: 'Box breathing',
+        phases: [
+          { key: 'inhale', pl: 'Wdech', en: 'Inhale', sec: 4 },
+          { key: 'hold1', pl: 'Zatrzymaj', en: 'Hold', sec: 4 },
+          { key: 'exhale', pl: 'Wydech', en: 'Exhale', sec: 4 },
+          { key: 'hold2', pl: 'Zatrzymaj', en: 'Hold', sec: 4 }
+        ]
+      },
+      '446': {
+        label: '4-4-6',
+        phases: [
+          { key: 'inhale', pl: 'Wdech', en: 'Inhale', sec: 4 },
+          { key: 'hold', pl: 'Zatrzymaj', en: 'Hold', sec: 4 },
+          { key: 'exhale', pl: 'Wydech', en: 'Exhale', sec: 6 }
+        ]
+      }
+    };
+    var GRATITUDE_PROMPTS = [
+      'Za jaką drobną rzecz z dzisiejszego poranka jesteś wdzięczna/wdzięczny?',
+      'Kto ostatnio poprawił Ci nastrój i za co?',
+      'Jaka umiejętność lub cecha pomogła Ci w tym tygodniu?',
+      'Co w Twoim otoczeniu daje Ci dziś najwięcej spokoju?'
+    ];
 
     function currentMonthKey() {
       var d = new Date();
@@ -341,11 +412,16 @@
       goals: [],
       entries: [],
       recurringPayments: [],
-      medDuration: 300,
-      timer: 300,
-      running: false,
-      breathElapsed: 0,
+      medTab: 'breath',
+      breathMethod: '446',
+      breathRunning: false,
+      breathPhaseIdx: 0,
+      breathSecLeft: 4,
+      audioTracks: [],
+      activeTrackId: null,
+      promptIdx: 0,
       gratitude: [],
+      manifestations: [],
       meals: [
         { id: 1, name: 'Owsianka z jagodami', done: true },
         { id: 2, name: 'Sałatka z łososiem', done: false }
@@ -361,8 +437,12 @@
       calc: { sex: 'f', age: 34, weight: 65, height: 168, pal: 1.55, waist: 72, hip: 98 }
     };
 
+    var runtimeAudioUrls = {};
+    var audioPlayer = null;
+    var breathTicker = null;
+
     try {
-      var saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('armonia_pwa_v17') || localStorage.getItem('armonia_pwa_v16') || localStorage.getItem('armonia_pwa_v15') || localStorage.getItem('armonia_pwa_v14') || localStorage.getItem('armonia_pwa_v13') || localStorage.getItem('armonia_pwa_v12') || localStorage.getItem('armonia_pwa_v11');
+      var saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('armonia_pwa_v18') || localStorage.getItem('armonia_pwa_v17') || localStorage.getItem('armonia_pwa_v16') || localStorage.getItem('armonia_pwa_v15') || localStorage.getItem('armonia_pwa_v14') || localStorage.getItem('armonia_pwa_v13') || localStorage.getItem('armonia_pwa_v12') || localStorage.getItem('armonia_pwa_v11');
       if (saved) {
         var parsed = JSON.parse(saved);
         if (parsed && typeof parsed === 'object') {
@@ -384,8 +464,11 @@
             }
           }
           if (!Array.isArray(state.recurringPayments)) state.recurringPayments = [];
+          if (!Array.isArray(state.audioTracks)) state.audioTracks = [];
           if (!Array.isArray(state.gratitude)) state.gratitude = [];
-          state.running = false;
+          if (!Array.isArray(state.manifestations)) state.manifestations = [];
+          if (!BREATH_METHODS[state.breathMethod]) state.breathMethod = '446';
+          state.breathRunning = false;
         }
       }
     } catch (e) {}
@@ -404,8 +487,7 @@
     }
     function go(s) {
       if (state.screen === 'meditation' && s !== 'meditation') {
-        state.running = false;
-        clearInterval(ticker);
+        stopBreathTicker();
       }
       state.screen = s;
       save();
@@ -834,108 +916,149 @@
       save(); render();
     }
 
-    function getBreathInfo() {
-      var cycle = (Number(state.breathElapsed) || 0) % 14;
-      if (cycle < 4) {
-        return { phase: t('Wdech', 'Inhale'), sec: cycle + 1, total: 4, pct: Math.round(((cycle + 1) / 4) * 100) };
-      }
-      if (cycle < 8) {
-        return { phase: t('Zatrzymaj', 'Hold'), sec: cycle - 3, total: 4, pct: Math.round(((cycle - 3) / 4) * 100) };
-      }
-      var ex = cycle - 7;
-      return { phase: t('Wydech', 'Exhale'), sec: ex, total: 6, pct: Math.round((ex / 6) * 100) };
-    }
-
-    function setMedDuration(sec) {
-      state.running = false;
-      clearInterval(ticker);
-      state.medDuration = sec;
-      state.timer = sec;
-      state.breathElapsed = 0;
+    /* MEDYTACJA */
+    function setMedTab(tab) {
+      state.medTab = tab;
       save();
       render();
     }
 
-    function viewMeditation() {
-      var secTotal = Math.max(0, Number(state.timer) || 0);
-      var m = String(Math.floor(secTotal / 60));
-      var s = String(secTotal % 60);
-      if (m.length < 2) m = '0' + m;
-      if (s.length < 2) s = '0' + s;
-      var dur = Number(state.medDuration) || 300;
-      var b = getBreathInfo();
-
-      var items = Array.isArray(state.gratitude) ? state.gratitude : [];
-      var gratHtml = '';
-      if (items.length) {
-        for (var i = 0; i < items.length; i++) {
-          var g = items[i];
-          gratHtml += '<div class="row"><div><strong>' + g.text + '</strong><span class="muted" style="display:block;font-size:11px">' + (g.date || '') + '</span></div>' +
-            '<button type="button" class="btn ghost sm" onclick="deleteGratitude(' + g.id + ')">×</button></div>';
-        }
-      } else {
-        gratHtml = '<p class="muted">' + t('Brak wpisów wdzięczności.', 'No gratitude entries yet.') + '</p>';
-      }
-
-      return '<div class="card">' +
-        '<p class="label">' + t('Medytacja', 'Meditation') + '</p>' +
-        '<div class="grid3" style="margin-bottom:10px">' +
-        '<button type="button" class="btn ' + (dur === 180 ? 'active-pill' : 'ghost') + '" onclick="setMedDuration(180)">3 min</button>' +
-        '<button type="button" class="btn ' + (dur === 300 ? 'active-pill' : 'ghost') + '" onclick="setMedDuration(300)">5 min</button>' +
-        '<button type="button" class="btn ' + (dur === 600 ? 'active-pill' : 'ghost') + '" onclick="setMedDuration(600)">10 min</button>' +
-        '</div>' +
-        '<div class="timer">' + m + ':' + s + '</div>' +
-        '<div class="breath-box">' +
-        '<div class="breath-phase">' + (state.running ? b.phase + ' · ' + b.sec + '/' + b.total + ' s' : t('Oddech 4-4-6', 'Breathing 4-4-6')) + '</div>' +
-        '<div class="progress-track" style="margin:8px 0 0"><div class="progress-fill" style="width:' + (state.running ? b.pct : 0) + '%"></div></div>' +
-        '</div>' +
-        '<div class="grid2">' +
-        '<button type="button" class="btn" onclick="toggleTimer()">' + (state.running ? t('Pauza', 'Pause') : t('Start', 'Start')) + '</button>' +
-        '<button type="button" class="btn ghost" onclick="resetTimer()">' + t('Reset', 'Reset') + '</button>' +
-        '</div></div>' +
-
-        '<div class="card">' +
-        '<p class="label">' + t('Wdzięczność', 'Gratitude') + '</p>' +
-        '<div class="form-row">' +
-        '<input id="gratIn" placeholder="' + t('Za co dziś dziękujesz?', 'What are you grateful for today?') + '" />' +
-        '<button type="button" class="btn gold sm" onclick="addGratitude()">' + t('Zapisz', 'Save') + '</button>' +
-        '</div>' +
-        gratHtml +
-        '</div>';
+    function setBreathMethod(methodKey) {
+      if (!BREATH_METHODS[methodKey]) return;
+      stopBreathTicker();
+      state.breathMethod = methodKey;
+      state.breathPhaseIdx = 0;
+      state.breathSecLeft = BREATH_METHODS[methodKey].phases[0].sec;
+      save();
+      render();
     }
 
-    var ticker = null;
-    function toggleTimer() {
-      state.running = !state.running;
-      clearInterval(ticker);
-      if (state.running) {
-        if ((Number(state.timer) || 0) <= 0) state.timer = Number(state.medDuration) || 300;
-        ticker = setInterval(function () {
-          if (state.timer > 0) {
-            state.timer--;
-            state.breathElapsed = (Number(state.breathElapsed) || 0) + 1;
-            if (state.screen === 'meditation') render();
-          } else {
-            state.running = false;
-            state.breathElapsed = 0;
-            clearInterval(ticker);
-            save();
-            if (state.screen === 'meditation') render();
-          }
-        }, 1000);
-      } else {
+    function stopBreathTicker() {
+      state.breathRunning = false;
+      clearInterval(breathTicker);
+      breathTicker = null;
+    }
+
+    function toggleBreath() {
+      var m = BREATH_METHODS[state.breathMethod] || BREATH_METHODS['446'];
+      if (state.breathRunning) {
+        stopBreathTicker();
         save();
+        render();
+        return;
       }
+      if (!m.phases[state.breathPhaseIdx] || (Number(state.breathSecLeft) || 0) <= 0) {
+        state.breathPhaseIdx = 0;
+        state.breathSecLeft = m.phases[0].sec;
+      }
+      state.breathRunning = true;
+      clearInterval(breathTicker);
+      breathTicker = setInterval(function () {
+        var curMethod = BREATH_METHODS[state.breathMethod] || BREATH_METHODS['446'];
+        if (state.breathSecLeft > 1) {
+          state.breathSecLeft--;
+        } else {
+          state.breathPhaseIdx = (state.breathPhaseIdx + 1) % curMethod.phases.length;
+          state.breathSecLeft = curMethod.phases[state.breathPhaseIdx].sec;
+        }
+        if (state.screen === 'meditation' && state.medTab === 'breath') render();
+      }, 1000);
       render();
     }
 
-    function resetTimer() {
-      state.running = false;
-      clearInterval(ticker);
-      state.timer = Number(state.medDuration) || 300;
-      state.breathElapsed = 0;
+    function resetBreath() {
+      var m = BREATH_METHODS[state.breathMethod] || BREATH_METHODS['446'];
+      stopBreathTicker();
+      state.breathPhaseIdx = 0;
+      state.breathSecLeft = m.phases[0].sec;
       save();
       render();
+    }
+
+    function addAudioTrack() {
+      var nameEl = document.getElementById('audName');
+      var srcEl = document.getElementById('audSrc');
+      if (!srcEl) return;
+      var src = srcEl.value.trim();
+      if (!src) return;
+      var name = (nameEl && nameEl.value.trim()) ? nameEl.value.trim() : src.split('/').pop();
+      state.audioTracks.unshift({ id: Date.now(), name: name, src: src, local: false });
+      save();
+      render();
+    }
+
+    function handleLocalAudioFile(input) {
+      if (!input || !input.files || !input.files[0]) return;
+      var file = input.files[0];
+      var id = Date.now();
+      var url = URL.createObjectURL(file);
+      runtimeAudioUrls[id] = url;
+      state.audioTracks.unshift({ id: id, name: file.name, src: '', local: true });
+      state.activeTrackId = id;
+      save();
+      render();
+      playAudioTrack(id);
+    }
+
+    function playAudioTrack(id) {
+      var track = null;
+      for (var i = 0; i < state.audioTracks.length; i++) {
+        if (state.audioTracks[i].id === id) { track = state.audioTracks[i]; break; }
+      }
+      if (!track) return;
+      var src = track.local ? runtimeAudioUrls[id] : track.src;
+      if (!src) {
+        alert(t('Wybierz plik ponownie z urządzenia (pliki lokalne nie zapisują się na stałe w pamięci przeglądarki).', 'Select this local file again from your device.'));
+        return;
+      }
+      if (!audioPlayer) audioPlayer = new Audio();
+      audioPlayer.loop = true;
+      if (state.activeTrackId === id && !audioPlayer.paused) {
+        audioPlayer.pause();
+        render();
+        return;
+      }
+      audioPlayer.src = src;
+      state.activeTrackId = id;
+      audioPlayer.play().catch(function () {});
+      render();
+    }
+
+    function stopAudioTrack() {
+      if (audioPlayer) {
+        audioPlayer.pause();
+        audioPlayer.currentTime = 0;
+      }
+      state.activeTrackId = null;
+      render();
+    }
+
+    function deleteAudioTrack(id) {
+      if (state.activeTrackId === id) stopAudioTrack();
+      if (runtimeAudioUrls[id]) {
+        try { URL.revokeObjectURL(runtimeAudioUrls[id]); } catch (e) {}
+        delete runtimeAudioUrls[id];
+      }
+      var next = [];
+      for (var i = 0; i < state.audioTracks.length; i++) {
+        if (state.audioTracks[i].id !== id) next.push(state.audioTracks[i]);
+      }
+      state.audioTracks = next;
+      save();
+      render();
+    }
+
+    function nextPrompt() {
+      state.promptIdx = ((Number(state.promptIdx) || 0) + 1) % GRATITUDE_PROMPTS.length;
+      save();
+      render();
+    }
+
+    function usePrompt() {
+      var el = document.getElementById('gratIn');
+      if (!el) return;
+      el.value = GRATITUDE_PROMPTS[(Number(state.promptIdx) || 0) % GRATITUDE_PROMPTS.length];
+      el.focus();
     }
 
     function addGratitude() {
@@ -943,7 +1066,6 @@
       if (!el) return;
       var text = el.value.trim();
       if (!text) return;
-      if (!Array.isArray(state.gratitude)) state.gratitude = [];
       state.gratitude.unshift({ id: Date.now(), text: text, date: todayDateLabel() });
       save();
       render();
@@ -957,6 +1079,163 @@
       state.gratitude = next;
       save();
       render();
+    }
+
+    function addManifestation() {
+      var el = document.getElementById('manIn');
+      if (!el) return;
+      var text = el.value.trim();
+      if (!text) return;
+      state.manifestations.unshift({ id: Date.now(), text: text, lastDoneDate: '' });
+      save();
+      render();
+    }
+
+    function toggleManifestationToday(id) {
+      var today = todayDateLabel();
+      for (var i = 0; i < state.manifestations.length; i++) {
+        if (state.manifestations[i].id === id) {
+          var m = state.manifestations[i];
+          m.lastDoneDate = (m.lastDoneDate === today) ? '' : today;
+          break;
+        }
+      }
+      save();
+      render();
+    }
+
+    function deleteManifestation(id) {
+      var next = [];
+      for (var i = 0; i < state.manifestations.length; i++) {
+        if (state.manifestations[i].id !== id) next.push(state.manifestations[i]);
+      }
+      state.manifestations = next;
+      save();
+      render();
+    }
+
+    function viewMeditation() {
+      var tab = state.medTab || 'breath';
+      var tabsHtml = '<div class="med-tabs">' +
+        '<button type="button" class="btn ' + (tab === 'breath' ? 'active-pill' : 'ghost') + '" onclick="setMedTab(\'breath\')">' + t('Ćwiczenia oddechowe', 'Breathwork') + '</button>' +
+        '<button type="button" class="btn ' + (tab === 'audio' ? 'active-pill' : 'ghost') + '" onclick="setMedTab(\'audio\')">' + t('Muzyka do medytacji', 'Meditation music') + '</button>' +
+        '<button type="button" class="btn ' + (tab === 'gratitude' ? 'active-pill' : 'ghost') + '" onclick="setMedTab(\'gratitude\')">' + t('Dziennik wdzięczności', 'Gratitude journal') + '</button>' +
+        '<button type="button" class="btn ' + (tab === 'manifestations' ? 'active-pill' : 'ghost') + '" onclick="setMedTab(\'manifestations\')">' + t('Manifestacje', 'Manifestations') + '</button>' +
+        '</div>';
+
+      var bodyHtml = '';
+
+      if (tab === 'breath') {
+        var methodKey = state.breathMethod || '446';
+        var method = BREATH_METHODS[methodKey] || BREATH_METHODS['446'];
+        var phase = method.phases[state.breathPhaseIdx] || method.phases[0];
+        var secLeft = Number(state.breathSecLeft) || phase.sec;
+        var pct = Math.max(0, Math.min(100, Math.round(((phase.sec - secLeft) / phase.sec) * 100)));
+
+        bodyHtml = '<div class="card">' +
+          '<p class="label">' + t('Metoda oddechu', 'Breathing method') + '</p>' +
+          '<div class="grid3">' +
+          '<button type="button" class="btn ' + (methodKey === '478' ? 'active-pill' : 'ghost') + '" onclick="setBreathMethod(\'478\')">4-7-8</button>' +
+          '<button type="button" class="btn ' + (methodKey === 'box' ? 'active-pill' : 'ghost') + '" onclick="setBreathMethod(\'box\')">Box</button>' +
+          '<button type="button" class="btn ' + (methodKey === '446' ? 'active-pill' : 'ghost') + '" onclick="setBreathMethod(\'446\')">4-4-6</button>' +
+          '</div>' +
+          '<div class="breath-box">' +
+          '<div class="breath-counter">' + secLeft + ' s</div>' +
+          '<div class="breath-phase">' + (state.lang === 'pl' ? phase.pl : phase.en) + '</div>' +
+          '<div class="progress-track" style="margin:12px 0 0"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
+          '</div>' +
+          '<div class="grid2">' +
+          '<button type="button" class="btn" onclick="toggleBreath()">' + (state.breathRunning ? t('Pauza', 'Pause') : t('Start', 'Start')) + '</button>' +
+          '<button type="button" class="btn ghost" onclick="resetBreath()">' + t('Reset', 'Reset') + '</button>' +
+          '</div></div>';
+      } else if (tab === 'audio') {
+        var tracksHtml = '';
+        if (state.audioTracks.length) {
+          for (var i = 0; i < state.audioTracks.length; i++) {
+            var tr = state.audioTracks[i];
+            var isPlaying = state.activeTrackId === tr.id && audioPlayer && !audioPlayer.paused;
+            tracksHtml += '<div class="row">' +
+              '<div><strong>' + tr.name + '</strong><span class="muted" style="display:block;font-size:11px">' + (tr.local ? t('Plik z urządzenia', 'Local file') : tr.src) + '</span></div>' +
+              '<div class="row-right">' +
+              '<button type="button" class="btn gold sm" onclick="playAudioTrack(' + tr.id + ')">' + (isPlaying ? t('Pauza', 'Pause') : t('Odtwórz', 'Play')) + '</button>' +
+              '<button type="button" class="btn ghost sm" onclick="deleteAudioTrack(' + tr.id + ')">×</button>' +
+              '</div></div>';
+          }
+        } else {
+          tracksHtml = '<p class="muted">' + t('Brak podpiętych plików audio.', 'No audio tracks attached yet.') + '</p>';
+        }
+
+        bodyHtml = '<div class="card">' +
+          '<p class="label">' + t('Podpięcie plików audio', 'Attach audio files') + '</p>' +
+          '<div class="form-row">' +
+          '<input id="audName" placeholder="' + t('Nazwa (np. Misy tybetańskie)', 'Name (e.g. Singing bowls)') + '" />' +
+          '<input id="audSrc" placeholder="' + t('Ścieżka np. audio/misy.mp3', 'Path e.g. audio/bowls.mp3') + '" />' +
+          '</div>' +
+          '<div class="form-row" style="margin-bottom:10px">' +
+          '<button type="button" class="btn gold" onclick="addAudioTrack()">' + t('Dodaj ścieżkę', 'Add path') + '</button>' +
+          '<label class="btn ghost" style="text-align:center;cursor:pointer">' + t('Wybierz plik z urządzenia', 'Pick file from device') +
+          '<input type="file" accept="audio/*" style="display:none" onchange="handleLocalAudioFile(this)" /></label>' +
+          '</div>' +
+          (state.activeTrackId ? '<div style="margin-bottom:10px"><button type="button" class="btn ghost sm" onclick="stopAudioTrack()">' + t('Zatrzymaj odtwarzanie', 'Stop playback') + '</button></div>' : '') +
+          tracksHtml +
+          '</div>';
+      } else if (tab === 'gratitude') {
+        var promptText = GRATITUDE_PROMPTS[(Number(state.promptIdx) || 0) % GRATITUDE_PROMPTS.length];
+        var gratHtml = '';
+        if (state.gratitude.length) {
+          for (var g = 0; g < state.gratitude.length; g++) {
+            var item = state.gratitude[g];
+            gratHtml += '<div class="row">' +
+              '<div><strong>' + item.text + '</strong><span class="muted" style="display:block;font-size:11px">' + (item.date || '') + '</span></div>' +
+              '<button type="button" class="btn ghost sm" onclick="deleteGratitude(' + item.id + ')">×</button></div>';
+          }
+        } else {
+          gratHtml = '<p class="muted">' + t('Brak wpisów wdzięczności.', 'No gratitude entries yet.') + '</p>';
+        }
+
+        bodyHtml = '<div class="card">' +
+          '<p class="label">' + t('Podpowiedź / pytanie', 'Prompt') + '</p>' +
+          '<div class="prompt-box">' +
+          '<span style="font-size:13px">' + promptText + '</span>' +
+          '<div class="row-right">' +
+          '<button type="button" class="btn ghost sm" onclick="nextPrompt()">' + t('Losuj', 'Next') + '</button>' +
+          '<button type="button" class="btn gold sm" onclick="usePrompt()">' + t('Wstaw', 'Use') + '</button>' +
+          '</div></div>' +
+          '<div class="form-row">' +
+          '<input id="gratIn" placeholder="' + t('Wpisz swoją wdzięczność...', 'Write your gratitude...') + '" />' +
+          '<button type="button" class="btn" onclick="addGratitude()">' + t('Zapisz', 'Save') + '</button>' +
+          '</div>' +
+          gratHtml +
+          '</div>';
+      } else {
+        var today = todayDateLabel();
+        var manHtml = '';
+        if (state.manifestations.length) {
+          for (var mIdx = 0; mIdx < state.manifestations.length; mIdx++) {
+            var man = state.manifestations[mIdx];
+            var doneToday = man.lastDoneDate === today;
+            manHtml += '<div class="row">' +
+              '<div style="display:flex;align-items:center;gap:10px">' +
+              '<button type="button" class="check-btn' + (doneToday ? ' done' : '') + '" onclick="toggleManifestationToday(' + man.id + ')">' + (doneToday ? '✓' : '') + '</button>' +
+              '<span style="' + (doneToday ? 'text-decoration:line-through;color:var(--muted)' : '') + '">' + man.text + '</span>' +
+              '</div>' +
+              '<button type="button" class="btn ghost sm" onclick="deleteManifestation(' + man.id + ')">×</button></div>';
+          }
+        } else {
+          manHtml = '<p class="muted">' + t('Brak zapisanych manifestacji.', 'No manifestations yet.') + '</p>';
+        }
+
+        bodyHtml = '<div class="card">' +
+          '<p class="label">' + t('Codzienne manifestacje i afirmacje', 'Daily manifestations & affirmations') + '</p>' +
+          '<div class="form-row">' +
+          '<input id="manIn" placeholder="' + t('Np. Działam spokojnie i konsekwentnie...', 'e.g. I act calmly and consistently...') + '" />' +
+          '<button type="button" class="btn gold sm" onclick="addManifestation()">' + t('Dodaj', 'Add') + '</button>' +
+          '</div>' +
+          manHtml +
+          '</div>';
+      }
+
+      return '<div class="card" style="padding-bottom:10px"><p class="label">' + t('Medytacja', 'Meditation') + '</p>' + tabsHtml + '</div>' + bodyHtml;
     }
 
     function viewHabits() {
