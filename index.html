@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Armonía" />
-  <link rel="apple-touch-icon" href="icon.jpg?v=12" />
+  <link rel="apple-touch-icon" href="icon.jpg?v=13" />
   <title>Armonía</title>
   <style>
     :root {
@@ -123,7 +123,15 @@
       gap: 12px;
     }
     .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .val { font-size: 26px; font-weight: 600; color: var(--forest); margin: 2px 0 0; }
+    .mini-stat {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+    }
+    .mini-stat strong { display: block; font-size: 15px; color: var(--forest); margin-top: 2px; }
     .counter-btns { display: flex; gap: 8px; }
     .btn {
       background: var(--forest);
@@ -150,8 +158,28 @@
       background: var(--bg);
       color: var(--ink);
     }
-
-    /* Poziomy kalendarz tygodnia */
+    .progress-track {
+      height: 10px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      overflow: hidden;
+      margin: 8px 0 10px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--forest), var(--gold-deep));
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+    .chip-tag {
+      display: inline-block;
+      font-size: 11px;
+      color: var(--forest);
+      background: var(--surface-soft);
+      border-radius: 999px;
+      padding: 2px 8px;
+      margin-left: 6px;
+    }
     .week-scroll {
       display: flex;
       gap: 8px;
@@ -173,7 +201,6 @@
       gap: 6px;
       cursor: pointer;
       scroll-snap-align: start;
-      transition: border-color 0.15s ease, background 0.15s ease;
     }
     .day-col.active {
       border-color: var(--forest);
@@ -187,15 +214,8 @@
       border-bottom: 1px solid var(--line);
       padding-bottom: 5px;
     }
-    .day-col-name {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--forest);
-    }
-    .day-col-date {
-      font-size: 11px;
-      color: var(--muted);
-    }
+    .day-col-name { font-size: 12px; font-weight: 700; color: var(--forest); }
+    .day-col-date { font-size: 11px; color: var(--muted); }
     .ev-chip {
       background: var(--surface);
       border: 1px solid var(--line);
@@ -208,39 +228,11 @@
       align-items: flex-start;
       gap: 4px;
     }
-    .ev-chip-time {
-      color: var(--gold-deep);
-      font-weight: 700;
-      display: block;
-      font-variant-numeric: tabular-nums;
-    }
-    .ev-del {
-      border: 0;
-      background: transparent;
-      color: var(--muted);
-      font-size: 13px;
-      line-height: 1;
-      padding: 0 2px;
-      cursor: pointer;
-    }
-    .ev-empty {
-      font-size: 11px;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-    .add-panel {
-      background: var(--bg);
-      border: 1px dashed rgba(20, 59, 42, 0.25);
-      border-radius: 13px;
-      padding: 10px;
-    }
-    .add-panel-title {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--forest);
-      margin: 0 0 8px;
-    }
-
+    .ev-chip-time { color: var(--gold-deep); font-weight: 700; display: block; font-variant-numeric: tabular-nums; }
+    .ev-del { border: 0; background: transparent; color: var(--muted); font-size: 13px; line-height: 1; padding: 0 2px; cursor: pointer; }
+    .ev-empty { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .add-panel { background: var(--bg); border: 1px dashed rgba(20, 59, 42, 0.25); border-radius: 13px; padding: 10px; }
+    .add-panel-title { font-size: 12px; font-weight: 600; color: var(--forest); margin: 0 0 8px; }
     .row {
       display: flex;
       justify-content: space-between;
@@ -251,6 +243,7 @@
       font-size: 14px;
     }
     .row:last-child { border-bottom: 0; padding-bottom: 0; }
+    .row-right { display: flex; align-items: center; gap: 8px; }
     .muted { color: var(--muted); font-size: 13px; margin: 0; }
     .timer { font-size: 44px; font-weight: 300; text-align: center; color: var(--forest); margin: 8px 0 14px; }
   </style>
@@ -285,13 +278,19 @@
       }
     });
 
-    var STORAGE_KEY = 'armonia_pwa_v9';
+    var STORAGE_KEY = 'armonia_pwa_v10';
     var QUOTES = [
       '„Spokój zaczyna się tam, gdzie przestajesz spieszyć się z samym sobą.”',
       '„Małe kroki powtarzane codziennie budują trwałą równowagę.”',
       '„Nie musisz zrobić wszystkiego dziś — wystarczy, że zrobisz kolejny spokojny krok.”',
       '„Porządek na zewnątrz pomaga uspokoić myśli w środku.”'
     ];
+    var FIN_CATEGORIES = ['Dom', 'Jedzenie', 'Transport', 'Zdrowie', 'Praca', 'Inne'];
+
+    function currentMonthKey() {
+      var d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    }
 
     var state = {
       lang: 'pl',
@@ -300,9 +299,13 @@
       selectedDay: null,
       events: { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] },
       water: 0,
+      finMonth: currentMonthKey(),
+      savingsGoalName: 'Poduszka bezpieczeństwa',
+      savingsGoalTarget: 10000,
+      savingsSaved: 2500,
       entries: [
-        { id: 1, title: 'Wynagrodzenie', amount: 5500, type: 'income' },
-        { id: 2, title: 'Zakupy', amount: 340, type: 'expense' }
+        { id: 1, title: 'Wynagrodzenie', amount: 5500, type: 'income', category: 'Praca', month: currentMonthKey() },
+        { id: 2, title: 'Zakupy spożywcze', amount: 340, type: 'expense', category: 'Jedzenie', month: currentMonthKey() }
       ],
       meals: [
         { id: 1, name: 'Owsianka z jagodami', done: true },
@@ -440,12 +443,8 @@
         }
 
         colsHtml += '<div class="day-col' + (isSel ? ' active' : '') + '" onclick="selectDay(' + d.i + ')">' +
-          '<div class="day-col-head">' +
-          '<span class="day-col-name">' + d.label + '</span>' +
-          '<span class="day-col-date">' + d.num + '</span>' +
-          '</div>' +
-          itemsHtml +
-          '</div>';
+          '<div class="day-col-head"><span class="day-col-name">' + d.label + '</span><span class="day-col-date">' + d.num + '</span></div>' +
+          itemsHtml + '</div>';
       }
 
       var addPanel = '';
@@ -453,40 +452,19 @@
         var sd = days[state.selectedDay];
         addPanel = '<div class="add-panel">' +
           '<p class="add-panel-title">' + t('Dodaj wydarzenie: ', 'Add event: ') + sd.full + ' (' + sd.num + ')</p>' +
-          '<div class="form-row">' +
-          '<input id="evTime" type="time" style="flex:0 0 115px" aria-label="Godzina" />' +
-          '<input id="evIn" placeholder="' + t('Wpisz wydarzenie...', 'Enter event...') + '" />' +
-          '</div>' +
-          '<div class="form-row" style="margin-bottom:0">' +
-          '<button type="button" class="btn gold sm" onclick="addEvent()">' + t('Zapisz', 'Save') + '</button>' +
-          '<button type="button" class="btn ghost sm" onclick="state.selectedDay=null;render();">' + t('Anuluj', 'Cancel') + '</button>' +
-          '</div>' +
-          '</div>';
+          '<div class="form-row"><input id="evTime" type="time" style="flex:0 0 115px" /><input id="evIn" placeholder="' + t('Wpisz wydarzenie...', 'Enter event...') + '" /></div>' +
+          '<div class="form-row" style="margin-bottom:0"><button type="button" class="btn gold sm" onclick="addEvent()">' + t('Zapisz', 'Save') + '</button>' +
+          '<button type="button" class="btn ghost sm" onclick="state.selectedDay=null;render();">' + t('Anuluj', 'Cancel') + '</button></div></div>';
       } else {
-        addPanel = '<p class="muted" style="font-size:12px;text-align:center">' +
-          t('Kliknij wybrany dzień powyżej, aby dodać wydarzenie.', 'Tap a day above to add an event.') + '</p>';
+        addPanel = '<p class="muted" style="font-size:12px;text-align:center">' + t('Kliknij wybrany dzień powyżej, aby dodać wydarzenie.', 'Tap a day above to add an event.') + '</p>';
       }
 
-      return '<div class="card">' +
-        '<p class="label">' + t('Cytat dnia', 'Daily quote') + '</p>' +
-        '<p class="quote-text">' + q + '</p>' +
-        '<div class="quote-footer"><span class="muted">Armonía</span><button type="button" class="btn ghost sm" onclick="nextQuote()">' + t('Nowy cytat', 'New quote') + '</button></div>' +
-        '</div>' +
-
-        '<div class="card water-card">' +
-        '<div><p class="label" style="margin-bottom:2px">' + t('Woda', 'Water') + '</p>' +
+      return '<div class="card"><p class="label">' + t('Cytat dnia', 'Daily quote') + '</p><p class="quote-text">' + q + '</p>' +
+        '<div class="quote-footer"><span class="muted">Armonía</span><button type="button" class="btn ghost sm" onclick="nextQuote()">' + t('Nowy cytat', 'New quote') + '</button></div></div>' +
+        '<div class="card water-card"><div><p class="label" style="margin-bottom:2px">' + t('Woda', 'Water') + '</p>' +
         '<div class="val">' + (Number(state.water) || 0) + ' <span style="font-size:13px;color:var(--muted);font-weight:400">' + t('szkl.', 'glasses') + '</span></div></div>' +
-        '<div class="counter-btns">' +
-        '<button type="button" class="btn ghost sq" onclick="changeWater(-1)">−</button>' +
-        '<button type="button" class="btn sq" onclick="changeWater(1)">+</button>' +
-        '</div>' +
-        '</div>' +
-
-        '<div class="card">' +
-        '<p class="label">' + t('Kalendarz tygodnia', 'Weekly calendar') + '</p>' +
-        '<div class="week-scroll">' + colsHtml + '</div>' +
-        addPanel +
-        '</div>';
+        '<div class="counter-btns"><button type="button" class="btn ghost sq" onclick="changeWater(-1)">−</button><button type="button" class="btn sq" onclick="changeWater(1)">+</button></div></div>' +
+        '<div class="card"><p class="label">' + t('Kalendarz tygodnia', 'Weekly calendar') + '</p><div class="week-scroll">' + colsHtml + '</div>' + addPanel + '</div>';
     }
 
     function addEvent() {
@@ -497,46 +475,139 @@
       var time = timeEl ? timeEl.value : '';
       if (!Array.isArray(state.events[day])) state.events[day] = [];
       state.events[day].push({ time: time, title: textEl.value.trim() });
-      state.events[day].sort(function (a, b) {
-        return (a.time || '99:99').localeCompare(b.time || '99:99');
-      });
+      state.events[day].sort(function (a, b) { return (a.time || '99:99').localeCompare(b.time || '99:99'); });
       state.selectedDay = null;
-      save();
-      render();
+      save(); render();
     }
     function delEvent(day, idx) {
       if (!Array.isArray(state.events[day])) return;
       state.events[day].splice(idx, 1);
-      save();
-      render();
+      save(); render();
     }
 
-    function sumEntries(type) {
-      var total = 0;
+    function getMonthEntries() {
+      var m = state.finMonth || currentMonthKey();
+      var out = [];
       for (var i = 0; i < state.entries.length; i++) {
-        if (state.entries[i].type === type) total += Number(state.entries[i].amount) || 0;
+        var e = state.entries[i];
+        if ((e.month || currentMonthKey()) === m) out.push(e);
+      }
+      return out;
+    }
+
+    function sumMonth(list, type) {
+      var total = 0;
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].type === type) total += Number(list[i].amount) || 0;
       }
       return total;
     }
 
     function viewFinances() {
-      var inc = sumEntries('income');
-      var exp = sumEntries('expense');
-      var rows = '';
-      for (var i = 0; i < state.entries.length; i++) {
-        var e = state.entries[i];
-        rows += '<div class="row"><span>' + e.title + '</span><strong>' + (e.type === 'income' ? '+' : '-') + e.amount + ' zł</strong></div>';
+      var month = state.finMonth || currentMonthKey();
+      var list = getMonthEntries();
+      var inc = sumMonth(list, 'income');
+      var exp = sumMonth(list, 'expense');
+      var bal = inc - exp;
+
+      var target = Math.max(1, Number(state.savingsGoalTarget) || 10000);
+      var saved = Math.max(0, Number(state.savingsSaved) || 0);
+      var pct = Math.min(100, Math.round((saved / target) * 100));
+
+      var catOpts = '';
+      for (var c = 0; c < FIN_CATEGORIES.length; c++) {
+        catOpts += '<option value="' + FIN_CATEGORIES[c] + '">' + FIN_CATEGORIES[c] + '</option>';
       }
-      return '<div class="card"><p class="label">' + t('Saldo', 'Balance') + '</p><div class="val">' + (inc - exp) + ' zł</div><p class="muted">+' + inc + ' zł · -' + exp + ' zł</p></div>' +
-        '<div class="card"><div class="form-row"><input id="fTitle" placeholder="' + t('Tytuł', 'Title') + '" /><input id="fAmt" type="number" placeholder="' + t('Kwota', 'Amount') + '" /><select id="fType"><option value="expense">' + t('Wydatek', 'Expense') + '</option><option value="income">' + t('Przychód', 'Income') + '</option></select></div><button type="button" class="btn" onclick="addEntry()">' + t('Dodaj', 'Add') + '</button></div>' +
-        '<div class="card">' + rows + '</div>';
+
+      var rows = '';
+      if (list.length) {
+        for (var i = 0; i < list.length; i++) {
+          var e = list[i];
+          var sign = e.type === 'income' ? '+' : '-';
+          var color = e.type === 'income' ? 'var(--forest)' : 'var(--ink)';
+          rows += '<div class="row">' +
+            '<div><strong>' + e.title + '</strong><span class="chip-tag">' + (e.category || 'Inne') + '</span></div>' +
+            '<div class="row-right"><strong style="color:' + color + '">' + sign + Number(e.amount) + ' zł</strong>' +
+            '<button type="button" class="btn ghost sm" onclick="deleteEntry(' + e.id + ')">×</button></div></div>';
+        }
+      } else {
+        rows = '<p class="muted">' + t('Brak wpisów w tym miesiącu.', 'No entries for this month.') + '</p>';
+      }
+
+      return '<div class="card">' +
+        '<div class="form-row" style="align-items:center;margin-bottom:8px">' +
+        '<p class="label" style="margin:0">' + t('Podsumowanie miesiąca', 'Monthly overview') + '</p>' +
+        '<input type="month" value="' + month + '" style="max-width:165px" onchange="state.finMonth=this.value||currentMonthKey();save();render();" />' +
+        '</div>' +
+        '<div class="val">' + bal + ' zł</div>' +
+        '<div class="grid3" style="margin-top:10px">' +
+        '<div class="mini-stat"><span class="muted">' + t('Przychody', 'Income') + '</span><strong>+' + inc + ' zł</strong></div>' +
+        '<div class="mini-stat"><span class="muted">' + t('Wydatki', 'Expenses') + '</span><strong>-' + exp + ' zł</strong></div>' +
+        '<div class="mini-stat"><span class="muted">' + t('Wpisów', 'Entries') + '</span><strong>' + list.length + '</strong></div>' +
+        '</div></div>' +
+
+        '<div class="card">' +
+        '<p class="label">' + t('Nowy wpis', 'New entry') + '</p>' +
+        '<div class="form-row">' +
+        '<input id="fTitle" placeholder="' + t('Tytuł (np. Czynsz)', 'Title') + '" />' +
+        '<input id="fAmt" type="number" min="0" step="0.01" placeholder="' + t('Kwota', 'Amount') + '" />' +
+        '</div>' +
+        '<div class="form-row">' +
+        '<select id="fType"><option value="expense">' + t('Wydatek', 'Expense') + '</option><option value="income">' + t('Przychód', 'Income') + '</option></select>' +
+        '<select id="fCat">' + catOpts + '</select>' +
+        '</div>' +
+        '<button type="button" class="btn" onclick="addEntry()">' + t('Dodaj wpis', 'Add entry') + '</button>' +
+        '</div>' +
+
+        '<div class="card">' +
+        '<div class="form-row" style="justify-content:space-between;align-items:center;margin-bottom:4px">' +
+        '<p class="label" style="margin:0">' + (state.savingsGoalName || t('Cel oszczędnościowy', 'Savings goal')) + '</p>' +
+        '<span class="muted">' + saved + ' / ' + target + ' zł (' + pct + '%)</span>' +
+        '</div>' +
+        '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
+        '<div class="form-row" style="margin-bottom:0">' +
+        '<input id="savAdd" type="number" min="0" placeholder="' + t('Dopłać kwotę...', 'Add amount...') + '" />' +
+        '<button type="button" class="btn gold sm" onclick="addSavings()">' + t('Dopłać', 'Add') + '</button>' +
+        '</div></div>' +
+
+        '<div class="card"><p class="label">' + t('Historia', 'History') + '</p>' + rows + '</div>';
     }
+
     function addEntry() {
-      var title = document.getElementById('fTitle').value.trim();
-      var amount = Number(document.getElementById('fAmt').value);
-      var type = document.getElementById('fType').value;
-      if (!title || !amount) return;
-      state.entries.unshift({ id: Date.now(), title: title, amount: amount, type: type });
+      var titleEl = document.getElementById('fTitle');
+      var amtEl = document.getElementById('fAmt');
+      var typeEl = document.getElementById('fType');
+      var catEl = document.getElementById('fCat');
+      if (!titleEl || !amtEl) return;
+      var title = titleEl.value.trim();
+      var amount = Number(amtEl.value);
+      if (!title || !amount || amount <= 0) return;
+      state.entries.unshift({
+        id: Date.now(),
+        title: title,
+        amount: amount,
+        type: typeEl ? typeEl.value : 'expense',
+        category: catEl ? catEl.value : 'Inne',
+        month: state.finMonth || currentMonthKey()
+      });
+      save(); render();
+    }
+
+    function deleteEntry(id) {
+      var next = [];
+      for (var i = 0; i < state.entries.length; i++) {
+        if (state.entries[i].id !== id) next.push(state.entries[i]);
+      }
+      state.entries = next;
+      save(); render();
+    }
+
+    function addSavings() {
+      var el = document.getElementById('savAdd');
+      if (!el) return;
+      var add = Number(el.value);
+      if (!add || add <= 0) return;
+      state.savingsSaved = (Number(state.savingsSaved) || 0) + add;
       save(); render();
     }
 
@@ -570,7 +641,7 @@
     }
     function toggleHabit(i) {
       var h = state.habits[i];
-      h.done = !h.done; h.streak += h.done ? 1 : -1;
+      h.done = !h.done; h.streak = Math.max(0, h.streak + (h.done ? 1 : -1));
       save(); render();
     }
 
