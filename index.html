@@ -446,4 +446,12 @@
 
     function viewSettings() {
       return '<div class="card"><p class="label">' + t('Ustawienia', 'Settings') + '</p>' +
-        '<div class="row"><span>' + t('Język', 'Language') + '</span><button type="button" class="btn ghost sm" onclick="state.lang=state.lang===\'pl\'?\'en\':\'pl\';save();render();">' + state.lang.to
+        '<div class="row"><span>' + t('Język', 'Language') + '</span><button type="button" class="btn ghost sm" onclick="state.lang=state.lang===\'pl\'?\'en\':\'pl\';save();render();">' + state.lang.toUpperCase() + '</button></div>' +
+        '<div class="row"><span>' + t('Tryb offline', 'Offline mode') + '</span><strong>ON</strong></div>' +
+        '<div style="margin-top:12px"><button type="button" class="btn" onclick="go(\'home\')">← ' + t('Wróć na Start', 'Back to Home') + '</button></div></div>';
+    }
+
+    render();
+  </script>
+</body>
+</html>
