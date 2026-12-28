@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Armonía" />
-  <link rel="apple-touch-icon" href="icon.jpg?v=11" />
+  <link rel="apple-touch-icon" href="icon.jpg?v=12" />
   <title>Armonía</title>
   <style>
     :root {
@@ -150,43 +150,97 @@
       background: var(--bg);
       color: var(--ink);
     }
-    .week-full { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
-    .day-block {
+
+    /* Poziomy kalendarz tygodnia */
+    .week-scroll {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+      -webkit-overflow-scrolling: touch;
+      scroll-snap-type: x proximity;
+    }
+    .day-col {
+      flex: 0 0 128px;
+      min-height: 112px;
       border: 1px solid var(--line);
       background: var(--bg);
-      border-radius: 13px;
-      padding: 10px 12px;
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      cursor: pointer;
+      scroll-snap-align: start;
+      transition: border-color 0.15s ease, background 0.15s ease;
     }
-    .day-block-head {
+    .day-col.active {
+      border-color: var(--forest);
+      background: #edf3ef;
+      box-shadow: 0 0 0 1px var(--forest) inset;
+    }
+    .day-col-head {
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      margin-bottom: 6px;
+      align-items: baseline;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 5px;
     }
-    .day-block-title {
-      font-size: 13px;
-      font-weight: 600;
+    .day-col-name {
+      font-size: 12px;
+      font-weight: 700;
       color: var(--forest);
     }
-    .day-block-date {
-      font-size: 12px;
+    .day-col-date {
+      font-size: 11px;
       color: var(--muted);
     }
-    .ev-item {
+    .ev-chip {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 5px 6px;
+      font-size: 11px;
+      line-height: 1.3;
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 0;
-      border-top: 1px solid var(--line);
-      font-size: 13px;
+      align-items: flex-start;
+      gap: 4px;
     }
-    .ev-time {
-      font-weight: 600;
+    .ev-chip-time {
       color: var(--gold-deep);
-      margin-right: 6px;
+      font-weight: 700;
+      display: block;
       font-variant-numeric: tabular-nums;
     }
+    .ev-del {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1;
+      padding: 0 2px;
+      cursor: pointer;
+    }
+    .ev-empty {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .add-panel {
+      background: var(--bg);
+      border: 1px dashed rgba(20, 59, 42, 0.25);
+      border-radius: 13px;
+      padding: 10px;
+    }
+    .add-panel-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--forest);
+      margin: 0 0 8px;
+    }
+
     .row {
       display: flex;
       justify-content: space-between;
@@ -231,7 +285,7 @@
       }
     });
 
-    var STORAGE_KEY = 'armonia_pwa_v8';
+    var STORAGE_KEY = 'armonia_pwa_v9';
     var QUOTES = [
       '„Spokój zaczyna się tam, gdzie przestajesz spieszyć się z samym sobą.”',
       '„Małe kroki powtarzane codziennie budują trwałą równowagę.”',
@@ -243,6 +297,7 @@
       lang: 'pl',
       screen: 'home',
       quoteIdx: 0,
+      selectedDay: null,
       events: { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] },
       water: 0,
       entries: [
@@ -300,8 +355,10 @@
     function t(pl, en) { return state.lang === 'pl' ? pl : en; }
 
     function weekDays() {
-      var pl = ['Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota', 'Niedziela'];
-      var en = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+      var pl = ['Pon', 'Wt', 'Śr', 'Czw', 'Pt', 'Sob', 'Ndz'];
+      var plFull = ['Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota', 'Niedziela'];
+      var en = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      var enFull = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
       var now = new Date();
       var offset = (now.getDay() + 6) % 7;
       var mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset);
@@ -311,6 +368,7 @@
         out.push({
           i: i,
           label: (state.lang === 'pl' ? pl : en)[i],
+          full: (state.lang === 'pl' ? plFull : enFull)[i],
           num: d.getDate() + '.' + String(d.getMonth() + 1).padStart(2, '0')
         });
       }
@@ -348,38 +406,65 @@
       render();
     }
 
+    function selectDay(dayIdx) {
+      state.selectedDay = (state.selectedDay === dayIdx) ? null : dayIdx;
+      render();
+      if (state.selectedDay !== null) {
+        setTimeout(function () {
+          var input = document.getElementById('evIn');
+          if (input) input.focus();
+        }, 40);
+      }
+    }
+
     function viewHome() {
       var days = weekDays();
       var q = QUOTES[(Number(state.quoteIdx) || 0) % QUOTES.length];
 
-      var dayOptions = '';
-      for (var k = 0; k < days.length; k++) {
-        dayOptions += '<option value="' + days[k].i + '">' + days[k].label + ' (' + days[k].num + ')</option>';
-      }
-
-      var weekHtml = '';
+      var colsHtml = '';
       for (var i = 0; i < days.length; i++) {
         var d = days[i];
         var list = Array.isArray(state.events[d.i]) ? state.events[d.i] : [];
+        var isSel = state.selectedDay === d.i;
         var itemsHtml = '';
         if (list.length) {
           for (var j = 0; j < list.length; j++) {
             var ev = list[j];
-            var timeText = (ev && ev.time) ? '<span class="ev-time">' + ev.time + '</span>' : '';
+            var timeText = (ev && ev.time) ? '<span class="ev-chip-time">' + ev.time + '</span>' : '';
             var titleText = (typeof ev === 'string') ? ev : (ev.title || '');
-            itemsHtml += '<div class="ev-item"><span>' + timeText + titleText + '</span><button type="button" class="btn ghost sm" onclick="delEvent(' + d.i + ',' + j + ')">×</button></div>';
+            itemsHtml += '<div class="ev-chip"><span>' + timeText + titleText + '</span>' +
+              '<button type="button" class="ev-del" onclick="event.stopPropagation();delEvent(' + d.i + ',' + j + ')">×</button></div>';
           }
         } else {
-          itemsHtml = '<p class="muted" style="font-size:12px">' + t('Brak wydarzeń', 'No events') + '</p>';
+          itemsHtml = '<div class="ev-empty">' + t('+ Kliknij, aby dodać', '+ Tap to add') + '</div>';
         }
 
-        weekHtml += '<div class="day-block">' +
-          '<div class="day-block-head">' +
-          '<span class="day-block-title">' + d.label + '</span>' +
-          '<span class="day-block-date">' + d.num + '</span>' +
+        colsHtml += '<div class="day-col' + (isSel ? ' active' : '') + '" onclick="selectDay(' + d.i + ')">' +
+          '<div class="day-col-head">' +
+          '<span class="day-col-name">' + d.label + '</span>' +
+          '<span class="day-col-date">' + d.num + '</span>' +
           '</div>' +
           itemsHtml +
           '</div>';
+      }
+
+      var addPanel = '';
+      if (state.selectedDay !== null && days[state.selectedDay]) {
+        var sd = days[state.selectedDay];
+        addPanel = '<div class="add-panel">' +
+          '<p class="add-panel-title">' + t('Dodaj wydarzenie: ', 'Add event: ') + sd.full + ' (' + sd.num + ')</p>' +
+          '<div class="form-row">' +
+          '<input id="evTime" type="time" style="flex:0 0 115px" aria-label="Godzina" />' +
+          '<input id="evIn" placeholder="' + t('Wpisz wydarzenie...', 'Enter event...') + '" />' +
+          '</div>' +
+          '<div class="form-row" style="margin-bottom:0">' +
+          '<button type="button" class="btn gold sm" onclick="addEvent()">' + t('Zapisz', 'Save') + '</button>' +
+          '<button type="button" class="btn ghost sm" onclick="state.selectedDay=null;render();">' + t('Anuluj', 'Cancel') + '</button>' +
+          '</div>' +
+          '</div>';
+      } else {
+        addPanel = '<p class="muted" style="font-size:12px;text-align:center">' +
+          t('Kliknij wybrany dzień powyżej, aby dodać wydarzenie.', 'Tap a day above to add an event.') + '</p>';
       }
 
       return '<div class="card">' +
@@ -399,30 +484,23 @@
 
         '<div class="card">' +
         '<p class="label">' + t('Kalendarz tygodnia', 'Weekly calendar') + '</p>' +
-        '<div class="form-row">' +
-        '<select id="evDay">' + dayOptions + '</select>' +
-        '<input id="evTime" type="time" aria-label="Godzina" />' +
-        '</div>' +
-        '<div class="form-row">' +
-        '<input id="evIn" placeholder="' + t('Wpisz wydarzenie...', 'Enter event...') + '" />' +
-        '<button type="button" class="btn gold sm" onclick="addEvent()">' + t('Dodaj', 'Add') + '</button>' +
-        '</div>' +
-        '<div class="week-full">' + weekHtml + '</div>' +
+        '<div class="week-scroll">' + colsHtml + '</div>' +
+        addPanel +
         '</div>';
     }
 
     function addEvent() {
-      var dayEl = document.getElementById('evDay');
+      var day = state.selectedDay;
       var timeEl = document.getElementById('evTime');
       var textEl = document.getElementById('evIn');
-      if (!textEl || !textEl.value.trim()) return;
-      var day = dayEl ? parseInt(dayEl.value, 10) : 0;
+      if (day === null || !textEl || !textEl.value.trim()) return;
       var time = timeEl ? timeEl.value : '';
       if (!Array.isArray(state.events[day])) state.events[day] = [];
       state.events[day].push({ time: time, title: textEl.value.trim() });
       state.events[day].sort(function (a, b) {
         return (a.time || '99:99').localeCompare(b.time || '99:99');
       });
+      state.selectedDay = null;
       save();
       render();
     }
