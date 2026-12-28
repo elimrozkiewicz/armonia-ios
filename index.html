@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Armonía" />
-  <link rel="apple-touch-icon" href="icon.jpg?v=7" />
+  <link rel="apple-touch-icon" href="icon.jpg?v=8" />
   <title>Armonía</title>
   <style>
     :root {
@@ -17,12 +17,9 @@
       --ink: #1b2822;
       --muted: #65766e;
       --forest: #143b2a;
-      --forest-soft: #264e3e;
       --gold: #d6b263;
       --gold-deep: #a9863d;
-      --line: rgba(27, 40, 34, 0.09);
-      --radius-lg: 20px;
-      --radius-md: 13px;
+      --line: rgba(27, 40, 34, 0.1);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
@@ -33,8 +30,7 @@
       padding-bottom: calc(36px + env(safe-area-inset-bottom));
     }
     header.topbar {
-      position: sticky;
-      top: 0;
+      position: relative;
       z-index: 30;
       background: var(--forest);
       padding: max(54px, calc(env(safe-area-inset-top) + 18px)) 16px 14px;
@@ -42,7 +38,6 @@
       grid-template-columns: 42px 1fr 42px;
       align-items: center;
       gap: 8px;
-      box-shadow: 0 6px 20px rgba(20, 59, 42, 0.16);
     }
     .icon-btn {
       width: 40px;
@@ -59,28 +54,20 @@
     .brand-title {
       margin: 0;
       text-align: center;
-      font-family: Georgia, "Times New Roman", "Playfair Display", serif;
+      font-family: Georgia, "Times New Roman", serif;
       font-size: 24px;
       font-weight: 500;
       letter-spacing: 0.06em;
       color: var(--gold);
-      line-height: 1.1;
     }
-    .category-drawer {
-      position: sticky;
-      top: 0;
-      z-index: 25;
+    .drawer {
+      display: none;
       background: #103123;
       border-bottom: 1px solid rgba(214, 178, 99, 0.25);
-      padding: 12px 16px 14px;
-      display: none;
+      padding: 12px 16px;
     }
-    .category-drawer.open { display: block; }
-    .category-list {
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-    }
+    .drawer.open { display: block; }
+    .drawer-list { display: flex; flex-direction: column; gap: 7px; }
     .cat-btn {
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid rgba(214, 178, 99, 0.25);
@@ -92,7 +79,6 @@
       cursor: pointer;
       display: flex;
       justify-content: space-between;
-      align-items: center;
     }
     .cat-btn.active {
       background: rgba(214, 178, 99, 0.18);
@@ -101,35 +87,23 @@
       font-weight: 600;
     }
     main { max-width: 640px; margin: 0 auto; padding: 16px; }
-    .surface {
+    .card {
       background: var(--surface);
-      border-radius: var(--radius-lg);
+      border-radius: 18px;
       padding: 16px;
       margin-bottom: 14px;
       border: 1px solid var(--line);
     }
-    .section-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-      gap: 8px;
-    }
-    .section-label {
+    .label {
       font-size: 11px;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
       color: var(--muted);
-      margin: 0;
+      margin: 0 0 10px;
     }
-    .week-strip {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 6px;
-      margin-bottom: 12px;
-    }
-    .day-pill {
+    .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 12px; }
+    .day {
       border: 1px solid var(--line);
       background: var(--bg);
       border-radius: 12px;
@@ -138,44 +112,31 @@
       cursor: pointer;
       color: var(--ink);
     }
-    .day-pill.selected {
-      background: var(--forest);
-      border-color: var(--forest);
-      color: var(--gold);
-    }
-    .day-pill small { display: block; font-size: 10px; opacity: 0.8; }
-    .day-pill strong { display: block; font-size: 14px; margin-top: 2px; }
-    .day-dot {
-      width: 5px;
-      height: 5px;
-      border-radius: 999px;
-      background: var(--gold-deep);
-      margin: 4px auto 0;
-    }
-    .day-pill.selected .day-dot { background: var(--gold); }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .metric-val { font-size: 25px; font-weight: 600; color: var(--forest); margin: 4px 0 10px; }
+    .day.active { background: var(--forest); border-color: var(--forest); color: var(--gold); }
+    .day small { display: block; font-size: 10px; }
+    .day strong { display: block; font-size: 14px; margin-top: 2px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .val { font-size: 24px; font-weight: 600; color: var(--forest); margin: 4px 0 10px; }
     .btn {
       background: var(--forest);
       color: #fff;
       border: 0;
-      border-radius: var(--radius-md);
-      padding: 11px 14px;
-      font-weight: 500;
+      border-radius: 12px;
+      padding: 10px 14px;
       font-size: 14px;
       cursor: pointer;
       width: 100%;
     }
-    .btn.gold { background: var(--gold-deep); color: #fff; }
+    .btn.gold { background: var(--gold-deep); }
     .btn.ghost { background: var(--surface-soft); color: var(--forest); }
-    .btn.compact { width: auto; padding: 7px 12px; font-size: 12px; border-radius: 999px; }
-    .inline-form { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
-    .inline-form input, .inline-form select { margin: 0; flex: 1 1 120px; }
+    .btn.sm { width: auto; padding: 7px 12px; font-size: 12px; border-radius: 999px; }
+    .form-row { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .form-row input, .form-row select { flex: 1 1 120px; margin: 0; }
     input, select {
       width: 100%;
       padding: 10px 12px;
       border: 1px solid var(--line);
-      border-radius: var(--radius-md);
+      border-radius: 12px;
       font-size: 15px;
       margin-bottom: 10px;
       background: var(--bg);
@@ -192,65 +153,297 @@
     }
     .row:last-child { border-bottom: 0; padding-bottom: 0; }
     .muted { color: var(--muted); font-size: 13px; margin: 0; }
-    .timer-num {
-      font-size: 44px;
-      font-weight: 300;
-      font-variant-numeric: tabular-nums;
-      color: var(--forest);
-      text-align: center;
-      margin: 8px 0 14px;
-    }
+    .timer { font-size: 44px; font-weight: 300; text-align: center; color: var(--forest); margin: 8px 0 14px; }
   </style>
 </head>
 <body>
   <header class="topbar">
-    <button class="icon-btn" aria-label="Kategorie" onclick="toggleDrawer()">☰</button>
+    <button class="icon-btn" type="button" onclick="toggleDrawer()">☰</button>
     <h1 class="brand-title">Armonía</h1>
-    <button class="icon-btn" aria-label="Ustawienia" onclick="openScreen('settings')">⚙</button>
+    <button class="icon-btn" type="button" onclick="go('settings')">⚙</button>
   </header>
 
-  <div id="categoryDrawer" class="category-drawer">
-    <div class="category-list">
-      <button class="cat-btn" data-screen="home" onclick="selectCategory('home')"><span id="catHome">Start</span><span>›</span></button>
-      <button class="cat-btn" data-screen="finances" onclick="selectCategory('finances')"><span id="catFin">Finanse</span><span>›</span></button>
-      <button class="cat-btn" data-screen="meditation" onclick="selectCategory('meditation')"><span id="catMed">Medytacja</span><span>›</span></button>
-      <button class="cat-btn" data-screen="habits" onclick="selectCategory('habits')"><span id="catHabits">Nawyki i rutyny</span><span>›</span></button>
-      <button class="cat-btn" data-screen="diet" onclick="selectCategory('diet')"><span id="catDiet">Dieta</span><span>›</span></button>
-      <button class="cat-btn" data-screen="movement" onclick="selectCategory('movement')"><span id="catMove">Ruch</span><span>›</span></button>
+  <div id="drawer" class="drawer">
+    <div class="drawer-list">
+      <button class="cat-btn" data-s="home" onclick="pick('home')"><span>Start</span><span>›</span></button>
+      <button class="cat-btn" data-s="finances" onclick="pick('finances')"><span>Finanse</span><span>›</span></button>
+      <button class="cat-btn" data-s="meditation" onclick="pick('meditation')"><span>Medytacja</span><span>›</span></button>
+      <button class="cat-btn" data-s="habits" onclick="pick('habits')"><span>Nawyki i rutyny</span><span>›</span></button>
+      <button class="cat-btn" data-s="diet" onclick="pick('diet')"><span>Dieta</span><span>›</span></button>
+      <button class="cat-btn" data-s="movement" onclick="pick('movement')"><span>Ruch</span><span>›</span></button>
     </div>
   </div>
 
-  <main id="app"></main>
+  <main id="app">
+    <div class="card"><p class="label">Ładowanie</p><p class="muted">Uruchamianie widoku...</p></div>
+  </main>
 
   <script>
-    const STORAGE_KEY = 'armonia_pwa_v4';
-    const defaultState = {
+    window.addEventListener('error', function (e) {
+      var app = document.getElementById('app');
+      if (app) {
+        app.innerHTML = '<div class="card"><p class="label">Błąd skryptu</p><p class="muted">' + (e.message || 'Nieznany błąd') + '</p></div>';
+      }
+    });
+
+    var STORAGE_KEY = 'armonia_pwa_v5';
+    var state = {
       lang: 'pl',
       screen: 'home',
-      selectedDay: 0,
+      day: 0,
       events: {
-        0: ['Poranny spacer · 08:00', 'Przegląd budżetu · 18:30'],
-        1: ['Zakupy na obiad · 17:00'],
-        2: ['Sesja oddechowa · 20:00'],
+        0: ['Poranny spacer · 08:00'],
+        1: ['Zakupy · 17:00'],
+        2: ['Oddech · 20:00'],
         3: [],
-        4: ['Trening mobilności · 09:00'],
+        4: ['Mobilność · 09:00'],
         5: [],
-        6: ['Spokojny poranek · bez planu']
+        6: ['Odpoczynek']
       },
-      waterCups: 3,
-      steps: 4200,
+      water: 3,
       entries: [
         { id: 1, title: 'Wynagrodzenie', amount: 5500, type: 'income' },
-        { id: 2, title: 'Zakupy spożywcze', amount: 340, type: 'expense' }
+        { id: 2, title: 'Zakupy', amount: 340, type: 'expense' }
       ],
       meals: [
         { id: 1, name: 'Owsianka z jagodami', done: true },
         { id: 2, name: 'Sałatka z łososiem', done: false }
       ],
-      shopping: [
-        { id: 1, name: 'Awokado', done: false },
-        { id: 2, name: 'Jogurt naturalny', done: true }
-      ],
-      gratitude: ['Spokojny poranek', 'Rozmowa z bliską osobą'],
       habits: [
-        { id: 1, name: 'Szklanka
+        { id: 1, name: 'Woda po przebudzeniu', streak: 5, done: true },
+        { id: 2, name: '10 min rozciągania', streak: 3, done: false }
+      ],
+      workouts: [
+        { id: 1, title: 'Mobilność poranna', minutes: 10, done: false },
+        { id: 2, title: 'Spacer', minutes: 30, done: true }
+      ],
+      calc: { sex: 'f', age: 34, weight: 65, height: 168, pal: 1.55, waist: 72, hip: 98 },
+      timer: 240,
+      running: false
+    };
+
+    try {
+      var saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        var parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object') {
+          for (var k in parsed) {
+            if (Object.prototype.hasOwnProperty.call(parsed, k) && parsed[k] !== undefined) {
+              state[k] = parsed[k];
+            }
+          }
+        }
+      }
+    } catch (e) {}
+
+    function save() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+    function toggleDrawer() {
+      var d = document.getElementById('drawer');
+      if (d) d.classList.toggle('open');
+    }
+    function pick(s) {
+      var d = document.getElementById('drawer');
+      if (d) d.classList.remove('open');
+      go(s);
+    }
+    function go(s) {
+      state.screen = s;
+      save();
+      render();
+    }
+    function t(pl, en) { return state.lang === 'pl' ? pl : en; }
+
+    function weekDays() {
+      var pl = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb', 'Nd'];
+      var en = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      var now = new Date();
+      var offset = (now.getDay() + 6) % 7;
+      var mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset);
+      var out = [];
+      for (var i = 0; i < 7; i++) {
+        var d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i);
+        out.push({ i: i, label: (state.lang === 'pl' ? pl : en)[i], num: d.getDate() });
+      }
+      return out;
+    }
+
+    function render() {
+      var app = document.getElementById('app');
+      if (!app) return;
+      var btns = document.querySelectorAll('.cat-btn');
+      for (var i = 0; i < btns.length; i++) {
+        var s = btns[i].getAttribute('data-s');
+        var active = s === state.screen || (s === 'diet' && state.screen === 'calculators');
+        btns[i].className = 'cat-btn' + (active ? ' active' : '');
+      }
+      if (state.screen === 'finances') app.innerHTML = viewFinances();
+      else if (state.screen === 'meditation') app.innerHTML = viewMeditation();
+      else if (state.screen === 'habits') app.innerHTML = viewHabits();
+      else if (state.screen === 'diet') app.innerHTML = viewDiet();
+      else if (state.screen === 'calculators') app.innerHTML = viewCalculators();
+      else if (state.screen === 'movement') app.innerHTML = viewMovement();
+      else if (state.screen === 'settings') app.innerHTML = viewSettings();
+      else app.innerHTML = viewHome();
+    }
+
+    function sumEntries(type) {
+      var total = 0;
+      for (var i = 0; i < state.entries.length; i++) {
+        if (state.entries[i].type === type) total += Number(state.entries[i].amount) || 0;
+      }
+      return total;
+    }
+
+    function viewHome() {
+      var days = weekDays();
+      var sel = state.day || 0;
+      if (!state.events[sel]) state.events[sel] = [];
+      var evs = state.events[sel];
+      var balance = sumEntries('income') - sumEntries('expense');
+
+      var dayHtml = '';
+      for (var i = 0; i < days.length; i++) {
+        var d = days[i];
+        dayHtml += '<button type="button" class="day' + (d.i === sel ? ' active' : '') + '" onclick="state.day=' + d.i + ';save();render();">' +
+          '<small>' + d.label + '</small><strong>' + d.num + '</strong></button>';
+      }
+
+      var evHtml = '';
+      if (evs.length) {
+        for (var j = 0; j < evs.length; j++) {
+          evHtml += '<div class="row"><span>' + evs[j] + '</span><button type="button" class="btn ghost sm" onclick="delEvent(' + j + ')">×</button></div>';
+        }
+      } else {
+        evHtml = '<p class="muted">' + t('Brak wydarzeń.', 'No events.') + '</p>';
+      }
+
+      return '<div class="card">' +
+        '<p class="label">' + t('Kalendarz tygodnia', 'Weekly calendar') + '</p>' +
+        '<div class="week">' + dayHtml + '</div>' +
+        '<div class="form-row"><input id="evIn" placeholder="' + t('Nowe wydarzenie...', 'New event...') + '" /><button type="button" class="btn gold sm" onclick="addEvent()">' + t('Dodaj', 'Add') + '</button></div>' +
+        evHtml +
+        '</div>' +
+        '<div class="grid2">' +
+        '<div class="card"><p class="label">' + t('Woda', 'Water') + '</p><div class="val">' + state.water + ' / 8</div><button type="button" class="btn ghost sm" onclick="state.water++;save();render();">+1</button></div>' +
+        '<div class="card"><p class="label">' + t('Saldo', 'Balance') + '</p><div class="val">' + balance + ' zł</div><button type="button" class="btn ghost sm" onclick="go(\'finances\')">' + t('Finanse', 'Finances') + '</button></div>' +
+        '</div>' +
+        '<div class="card"><div class="row" style="padding:0"><div><p class="label" style="margin:0 0 3px">' + t('Kalkulatory diety', 'Diet calculators') + '</p><p class="muted">PPM, PAL, CMP, BMI, WHR</p></div><button type="button" class="btn gold sm" onclick="go(\'calculators\')">' + t('Otwórz', 'Open') + '</button></div></div>';
+    }
+
+    function addEvent() {
+      var el = document.getElementById('evIn');
+      if (!el || !el.value.trim()) return;
+      var sel = state.day || 0;
+      if (!state.events[sel]) state.events[sel] = [];
+      state.events[sel].unshift(el.value.trim());
+      save(); render();
+    }
+    function delEvent(idx) {
+      var sel = state.day || 0;
+      state.events[sel].splice(idx, 1);
+      save(); render();
+    }
+
+    function viewFinances() {
+      var inc = sumEntries('income');
+      var exp = sumEntries('expense');
+      var rows = '';
+      for (var i = 0; i < state.entries.length; i++) {
+        var e = state.entries[i];
+        rows += '<div class="row"><span>' + e.title + '</span><strong>' + (e.type === 'income' ? '+' : '-') + e.amount + ' zł</strong></div>';
+      }
+      return '<div class="card"><p class="label">' + t('Saldo', 'Balance') + '</p><div class="val">' + (inc - exp) + ' zł</div><p class="muted">+' + inc + ' zł · -' + exp + ' zł</p></div>' +
+        '<div class="card"><div class="form-row"><input id="fTitle" placeholder="' + t('Tytuł', 'Title') + '" /><input id="fAmt" type="number" placeholder="' + t('Kwota', 'Amount') + '" /><select id="fType"><option value="expense">' + t('Wydatek', 'Expense') + '</option><option value="income">' + t('Przychód', 'Income') + '</option></select></div><button type="button" class="btn" onclick="addEntry()">' + t('Dodaj', 'Add') + '</button></div>' +
+        '<div class="card">' + rows + '</div>';
+    }
+    function addEntry() {
+      var title = document.getElementById('fTitle').value.trim();
+      var amount = Number(document.getElementById('fAmt').value);
+      var type = document.getElementById('fType').value;
+      if (!title || !amount) return;
+      state.entries.unshift({ id: Date.now(), title: title, amount: amount, type: type });
+      save(); render();
+    }
+
+    function viewMeditation() {
+      var m = String(Math.floor(state.timer / 60));
+      var s = String(state.timer % 60);
+      if (m.length < 2) m = '0' + m;
+      if (s.length < 2) s = '0' + s;
+      return '<div class="card"><p class="label">' + t('Medytacja', 'Meditation') + '</p><div class="timer">' + m + ':' + s + '</div><div class="grid2"><button type="button" class="btn" onclick="toggleTimer()">' + (state.running ? t('Pauza', 'Pause') : t('Start', 'Start')) + '</button><button type="button" class="btn ghost" onclick="state.running=false;state.timer=240;render();">' + t('Reset', 'Reset') + '</button></div></div>';
+    }
+    var ticker = null;
+    function toggleTimer() {
+      state.running = !state.running;
+      clearInterval(ticker);
+      if (state.running) {
+        ticker = setInterval(function () {
+          if (state.timer > 0) { state.timer--; render(); }
+          else { state.running = false; clearInterval(ticker); render(); }
+        }, 1000);
+      }
+      render();
+    }
+
+    function viewHabits() {
+      var rows = '';
+      for (var i = 0; i < state.habits.length; i++) {
+        var h = state.habits[i];
+        rows += '<div class="row" onclick="toggleHabit(' + i + ')" style="cursor:pointer"><span>' + h.name + '</span><strong>' + h.streak + ' d</strong></div>';
+      }
+      return '<div class="card"><p class="label">' + t('Nawyki i rutyny', 'Habits & routines') + '</p>' + rows + '</div>';
+    }
+    function toggleHabit(i) {
+      var h = state.habits[i];
+      h.done = !h.done; h.streak += h.done ? 1 : -1;
+      save(); render();
+    }
+
+    function viewDiet() {
+      var rows = '';
+      for (var i = 0; i < state.meals.length; i++) {
+        var m = state.meals[i];
+        rows += '<div class="row" onclick="toggleMeal(' + i + ')" style="cursor:pointer"><span>' + m.name + '</span><span>' + (m.done ? '✓' : '○') + '</span></div>';
+      }
+      return '<div class="card"><button type="button" class="btn gold" onclick="go(\'calculators\')">' + t('Kalkulatory PPM / CMP / BMI / WHR', 'Calculators') + '</button></div><div class="card"><p class="label">' + t('Dieta', 'Diet') + '</p>' + rows + '</div>';
+    }
+    function toggleMeal(i) { state.meals[i].done = !state.meals[i].done; save(); render(); }
+
+    function viewCalculators() {
+      var c = state.calc;
+      var bmr = c.sex === 'f' ? (10 * c.weight + 6.25 * c.height - 5 * c.age - 161) : (10 * c.weight + 6.25 * c.height - 5 * c.age + 5);
+      var tdee = Math.round(bmr * c.pal);
+      var bmi = (c.weight / Math.pow(c.height / 100, 2)).toFixed(1);
+      var whr = (c.waist / c.hip).toFixed(2);
+      return '<div class="card"><p class="label">' + t('Kalkulatory', 'Calculators') + '</p>' +
+        '<select onchange="state.calc.sex=this.value;save();render();"><option value="f"' + (c.sex === 'f' ? ' selected' : '') + '>' + t('Kobieta', 'Female') + '</option><option value="m"' + (c.sex === 'm' ? ' selected' : '') + '>' + t('Mężczyzna', 'Male') + '</option></select>' +
+        '<div class="grid2">' +
+        '<input type="number" value="' + c.age + '" onchange="state.calc.age=+this.value||30;save();render();" />' +
+        '<input type="number" step="0.05" value="' + c.pal + '" onchange="state.calc.pal=+this.value||1.4;save();render();" />' +
+        '<input type="number" value="' + c.weight + '" onchange="state.calc.weight=+this.value||65;save();render();" />' +
+        '<input type="number" value="' + c.height + '" onchange="state.calc.height=+this.value||168;save();render();" />' +
+        '<input type="number" value="' + c.waist + '" onchange="state.calc.waist=+this.value||70;save();render();" />' +
+        '<input type="number" value="' + c.hip + '" onchange="state.calc.hip=+this.value||95;save();render();" />' +
+        '</div>' +
+        '<div class="row"><span>PPM</span><strong>' + Math.round(bmr) + ' kcal</strong></div>' +
+        '<div class="row"><span>CMP</span><strong>' + tdee + ' kcal</strong></div>' +
+        '<div class="row"><span>BMI</span><strong>' + bmi + '</strong></div>' +
+        '<div class="row"><span>WHR</span><strong>' + whr + '</strong></div>' +
+        '<div style="margin-top:12px"><button type="button" class="btn ghost" onclick="go(\'diet\')">← ' + t('Wróć do Diety', 'Back to Diet') + '</button></div></div>';
+    }
+
+    function viewMovement() {
+      var rows = '';
+      for (var i = 0; i < state.workouts.length; i++) {
+        var w = state.workouts[i];
+        rows += '<div class="row" onclick="toggleWorkout(' + i + ')" style="cursor:pointer"><span>' + w.title + ' · ' + w.minutes + ' min</span><span>' + (w.done ? '✓' : '○') + '</span></div>';
+      }
+      return '<div class="card"><p class="label">' + t('Ruch', 'Movement') + '</p>' + rows + '</div>';
+    }
+    function toggleWorkout(i) { state.workouts[i].done = !state.workouts[i].done; save(); render(); }
+
+    function viewSettings() {
+      return '<div class="card"><p class="label">' + t('Ustawienia', 'Settings') + '</p>' +
+        '<div class="row"><span>' + t('Język', 'Language') + '</span><button type="button" class="btn ghost sm" onclick="state.lang=state.lang===\'pl\'?\'en\':\'pl\';save();render();">' + state.lang.to
