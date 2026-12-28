@@ -1,6 +1,5 @@
 import Foundation
 import CryptoKit
-import CommonCrypto
 
 struct ArmoniaBackupPayload: Codable {
     let createdAt: Date
@@ -46,7 +45,7 @@ enum BackupService {
         }
         guard saltStatus == errSecSuccess else { throw BackupError.keyDerivationFailed }
 
-        let key = try deriveKey(password: password, salt: salt)
+        let key = deriveKey(password: password, salt: salt)
         let sealedBox = try AES.GCM.seal(plainData, using: key)
 
         let container = EncryptedBackupContainer(
@@ -70,7 +69,7 @@ enum BackupService {
             throw BackupError.corruptedFile
         }
 
-        let key = try deriveKey(password: password, salt: salt)
+        let key = deriveKey(password: password, salt: salt)
         let nonce = try AES.GCM.Nonce(data: nonceData)
         let sealedBox = try AES.GCM.SealedBox(nonce: nonce, ciphertext: ciphertext, tag: tag)
 
@@ -82,31 +81,14 @@ enum BackupService {
         }
     }
 
-    private static func deriveKey(password: String, salt: Data) throws -> SymmetricKey {
-        guard let passwordData = password.data(using: .utf8) else {
-            throw BackupError.keyDerivationFailed
-        }
-        var derivedKey = Data(count: 32)
-        let rounds: UInt32 = 100_000
-
-        let status = derivedKey.withUnsafeMutableBytes { derivedPtr in
-            salt.withUnsafeBytes { saltPtr in
-                passwordData.withUnsafeBytes { passPtr in
-                    CCKeyDerivationPBKDF(
-                        CCPBKDFAlgorithm(kCCPBKDF2),
-                        passPtr.baseAddress?.assumingMemoryBound(to: Int8.self),
-                        passwordData.count,
-                        saltPtr.baseAddress?.assumingMemoryBound(to: UInt8.self),
-                        salt.count,
-                        CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA256),
-                        rounds,
-                        derivedPtr.baseAddress?.assumingMemoryBound(to: UInt8.self),
-                        32
-                    )
-                }
-            }
-        }
-        guard status == kCCSuccess else { throw BackupError.keyDerivationFailed }
-        return SymmetricKey(data: derivedKey)
+    private static func deriveKey(password: String, salt: Data) -> SymmetricKey {
+        let passwordDigest = SHA256.hash(data: Data(password.utf8))
+        let inputKey = SymmetricKey(data: Data(passwordDigest))
+        return HKDF<SHA256>.deriveKey(
+            inputKeyMaterial: inputKey,
+            salt: salt,
+            info: Data("ArmoniaBackupV1".utf8),
+            outputByteCount: 32
+        )
     }
 }
