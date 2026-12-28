@@ -39,21 +39,18 @@ enum BackupService {
     static func encrypt(payload: ArmoniaBackupPayload, password: String) throws -> Data {
         let plainData = try JSONEncoder().encode(payload)
 
-        var salt = Data(count: 16)
-        let saltStatus = salt.withUnsafeMutableBytes { buf in
-            SecRandomCopyBytes(kSecRandomDefault, 16, buf.baseAddress!)
-        }
-        guard saltStatus == errSecSuccess else { throw BackupError.keyDerivationFailed }
+        let saltKey = SymmetricKey(size: .bits128)
+        let salt = saltKey.withUnsafeBytes { Data($0) }
 
         let key = deriveKey(password: password, salt: salt)
         let sealedBox = try AES.GCM.seal(plainData, using: key)
 
         let container = EncryptedBackupContainer(
             version: 1,
-            saltBase64: salt.baseEncodedString(),
-            nonceBase64: Data(sealedBox.nonce).baseEncodedString(),
-            ciphertextBase64: sealedBox.ciphertext.baseEncodedString(),
-            tagBase64: sealedBox.tag.baseEncodedString()
+            saltBase64: salt.base64EncodedString(),
+            nonceBase64: Data(sealedBox.nonce).base64EncodedString(),
+            ciphertextBase64: sealedBox.ciphertext.base64EncodedString(),
+            tagBase64: sealedBox.tag.base64EncodedString()
         )
         return try JSONEncoder().encode(container)
     }
@@ -61,10 +58,10 @@ enum BackupService {
     static func decrypt(data: Data, password: String) throws -> ArmoniaBackupPayload {
         let container = try JSONDecoder().decode(EncryptedBackupContainer.self, from: data)
         guard
-            let salt = Data(baseEncoded: container.saltBase64),
-            let nonceData = Data(baseEncoded: container.nonceBase64),
-            let ciphertext = Data(baseEncoded: container.ciphertextBase64),
-            let tag = Data(baseEncoded: container.tagBase64)
+            let salt = Data(base64Encoded: container.saltBase64),
+            let nonceData = Data(base64Encoded: container.nonceBase64),
+            let ciphertext = Data(base64Encoded: container.ciphertextBase64),
+            let tag = Data(base64Encoded: container.tagBase64)
         else {
             throw BackupError.corruptedFile
         }
