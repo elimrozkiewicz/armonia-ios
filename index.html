@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Armonía" />
-  <link rel="apple-touch-icon" href="icon.jpg?v=4" />
+  <link rel="apple-touch-icon" href="icon.jpg?v=5" />
   <title>Armonía</title>
   <style>
     :root {
@@ -263,6 +263,10 @@
       settings: { silent: true, dnd: true, encryptedBackup: true }
     };
 
+    function cloneDefault() {
+      return JSON.parse(JSON.stringify(defaultState));
+    }
+
     let state = loadState();
     let timerInterval = null;
     let timerSeconds = 240;
@@ -270,11 +274,20 @@
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? { ...defaultState, ...JSON.parse(raw) } : structuredClone(defaultState);
+        if (!raw) return cloneDefault();
+        const parsed = JSON.parse(raw);
+        return {
+          ...cloneDefault(),
+          ...parsed,
+          events: { ...cloneDefault().events, ...(parsed.events || {}) },
+          calc: { ...cloneDefault().calc, ...(parsed.calc || {}) },
+          settings: { ...cloneDefault().settings, ...(parsed.settings || {}) }
+        };
       } catch {
-        return structuredClone(defaultState);
+        return cloneDefault();
       }
     }
+
     function saveState() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
     }
@@ -308,23 +321,28 @@
     }
 
     function render() {
-      document.querySelectorAll('.cat-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.screen === state.screen);
-      });
       const app = document.getElementById('app');
-      if (state.screen === 'home') app.innerHTML = viewHome();
-      else if (state.screen === 'finances') app.innerHTML = viewFinances();
-      else if (state.screen === 'diet') app.innerHTML = viewDiet();
-      else if (state.screen === 'calculators') app.innerHTML = viewCalculators();
-      else if (state.screen === 'meditation') app.innerHTML = viewMeditation();
-      else if (state.screen === 'movement') app.innerHTML = viewMovement();
-      else if (state.screen === 'settings') app.innerHTML = viewSettings();
+      try {
+        document.querySelectorAll('.cat-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.screen === state.screen);
+        });
+        if (state.screen === 'home') app.innerHTML = viewHome();
+        else if (state.screen === 'finances') app.innerHTML = viewFinances();
+        else if (state.screen === 'diet') app.innerHTML = viewDiet();
+        else if (state.screen === 'calculators') app.innerHTML = viewCalculators();
+        else if (state.screen === 'meditation') app.innerHTML = viewMeditation();
+        else if (state.screen === 'movement') app.innerHTML = viewMovement();
+        else if (state.screen === 'settings') app.innerHTML = viewSettings();
+        else app.innerHTML = viewHome();
+      } catch (err) {
+        app.innerHTML = `<div class="surface"><p class="section-label">Błąd renderowania</p><p class="muted">${err.message || err}</p></div>`;
+      }
     }
 
     function viewHome() {
       const days = getWeekDays();
-      const sel = state.selectedDay || 0;
-      const dayEvents = state.events[sel] || [];
+      const sel = Number.isInteger(state.selectedDay) ? state.selectedDay : 0;
+      const dayEvents = Array.isArray(state.events[sel]) ? state.events[sel] : [];
       const income = state.entries.filter(e => e.type === 'income').reduce((a, b) => a + b.amount, 0);
       const expense = state.entries.filter(e => e.type === 'expense').reduce((a, b) => a + b.amount, 0);
 
@@ -332,7 +350,7 @@
         <div class="surface">
           <div class="section-head">
             <p class="section-label">${t('Kalendarz tygodnia', 'Weekly calendar')}</p>
-            <span class="muted">${days[sel].label}${days[sel].num}</span>
+            <span class="muted">${days[sel].label} ${days[sel].num}</span>
           </div>
           <div class="week-strip">
             ${days.map(d => `
@@ -384,7 +402,7 @@
 
     function addEvent() {
       const el = document.getElementById('eventInput');
-      if (!el.value.trim()) return;
+      if (!el || !el.value.trim()) return;
       const day = state.selectedDay || 0;
       state.events[day] = state.events[day] || [];
       state.events[day].unshift(el.value.trim());
@@ -412,4 +430,173 @@
             <input id="finTitle" placeholder="${t('Tytuł', 'Title')}" />
             <input id="finAmount" type="number" placeholder="${t('Kwota', 'Amount')}" />
             <select id="finType">
-              <option
+              <option value="expense">${t('Wydatek', 'Expense')}</option>
+              <option value="income">${t('Przychód', 'Income')}</option>
+            </select>
+          </div>
+          <button class="btn" onclick="addEntry()">${t('Dodaj wpis', 'Add entry')}</button>
+        </div>
+        <div class="surface">
+          ${state.entries.map(e => `
+            <div class="row">
+              <span>${e.title}</span>
+              <strong>${e.type === 'income' ? '+' : '-'}${e.amount} zł</strong>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+    function addEntry() {
+      const title = document.getElementById('finTitle').value.trim();
+      const amount = Number(document.getElementById('finAmount').value);
+      const type = document.getElementById('finType').value;
+      if (!title || !amount) return;
+      state.entries.unshift({ id: Date.now(), title, amount, type });
+      saveState(); render();
+    }
+
+    function viewDiet() {
+      return `
+        <div class="surface">
+          <button class="btn gold" onclick="openScreen('calculators')">${t('Kalkulatory PPM / CMP / BMI / WHR', 'Calculators')}</button>
+        </div>
+        <div class="surface">
+          <p class="section-label">${t('Posiłki', 'Meals')}</p>
+          <div class="inline-form">
+            <input id="mealInput" placeholder="${t('Nowy posiłek...', 'New meal...')}" />
+            <button class="btn compact" onclick="addMeal()">${t('Dodaj', 'Add')}</button>
+          </div>
+          ${state.meals.map(m => `
+            <div class="row" onclick="toggleMeal(${m.id})" style="cursor:pointer">
+              <span style="${m.done ? 'text-decoration:line-through;color:var(--muted)' : ''}">${m.name}</span>
+              <span>${m.done ? '✓' : '○'}</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+    function addMeal() {
+      const el = document.getElementById('mealInput');
+      if (!el.value.trim()) return;
+      state.meals.unshift({ id: Date.now(), name: el.value.trim(), done: false });
+      saveState(); render();
+    }
+    function toggleMeal(id) {
+      const m = state.meals.find(x => x.id === id);
+      if (m) { m.done = !m.done; saveState(); render(); }
+    }
+
+    function viewCalculators() {
+      const c = state.calc;
+      const bmr = c.sex === 'f'
+        ? 10 * c.weight + 6.25 * c.height - 5 * c.age - 161
+        : 10 * c.weight + 6.25 * c.height - 5 * c.age + 5;
+      const tdee = Math.round(bmr * c.pal);
+      const bmi = (c.weight / ((c.height / 100) ** 2)).toFixed(1);
+      const whr = (c.waist / c.hip).toFixed(2);
+      return `
+        <div class="surface">
+          <p class="section-label">${t('Kalkulatory', 'Calculators')}</p>
+          <select onchange="state.calc.sex=this.value;saveState();render();">
+            <option value="f" ${c.sex === 'f' ? 'selected' : ''}>${t('Kobieta', 'Female')}</option>
+            <option value="m" ${c.sex === 'm' ? 'selected' : ''}>${t('Mężczyzna', 'Male')}</option>
+          </select>
+          <div class="grid-2">
+            <input type="number" value="${c.age}" onchange="state.calc.age=+this.value||30;saveState();render();" />
+            <input type="number" step="0.05" value="${c.pal}" onchange="state.calc.pal=+this.value||1.4;saveState();render();" />
+            <input type="number" value="${c.weight}" onchange="state.calc.weight=+this.value||65;saveState();render();" />
+            <input type="number" value="${c.height}" onchange="state.calc.height=+this.value||168;saveState();render();" />
+            <input type="number" value="${c.waist}" onchange="state.calc.waist=+this.value||70;saveState();render();" />
+            <input type="number" value="${c.hip}" onchange="state.calc.hip=+this.value||95;saveState();render();" />
+          </div>
+          <div class="row"><span>PPM</span><strong>${Math.round(bmr)} kcal</strong></div>
+          <div class="row"><span>CMP</span><strong>${tdee} kcal</strong></div>
+          <div class="row"><span>BMI</span><strong>${bmi}</strong></div>
+          <div class="row"><span>WHR</span><strong>${whr}</strong></div>
+          <div style="margin-top:12px">
+            <button class="btn ghost" onclick="openScreen('diet')">← ${t('Wróć do Diety', 'Back to Diet')}</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function viewMeditation() {
+      const mins = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+      const secs = String(timerSeconds % 60).padStart(2, '0');
+      return `
+        <div class="surface">
+          <p class="section-label">${t('Oddech', 'Breathing')}</p>
+          <div class="timer-num">${mins}:${secs}</div>
+          <div class="grid-2">
+            <button class="btn" onclick="startTimer()">${t('Start', 'Start')}</button>
+            <button class="btn ghost" onclick="stopTimer()">${t('Pauza', 'Pause')}</button>
+          </div>
+        </div>
+        <div class="surface">
+          <p class="section-label">${t('Wdzięczność', 'Gratitude')}</p>
+          ${state.gratitude.map(g => `<div class="row"><span>${g}</span></div>`).join('')}
+        </div>
+      `;
+    }
+    function startTimer() {
+      if (timerInterval) return;
+      timerInterval = setInterval(() => {
+        if (timerSeconds > 0) { timerSeconds--; render(); }
+        else stopTimer();
+      }, 1000);
+    }
+    function stopTimer() { clearInterval(timerInterval); timerInterval = null; render(); }
+
+    function viewMovement() {
+      return `
+        <div class="surface">
+          <p class="section-label">${t('Ruch', 'Movement')}</p>
+          ${state.workouts.map(w => `
+            <div class="row" onclick="toggleWorkout(${w.id})" style="cursor:pointer">
+              <span style="${w.done ? 'text-decoration:line-through;color:var(--muted)' : ''}">${w.title} · ${w.minutes} min</span>
+              <span>${w.done ? '✓' : '○'}</span>
+            </div>
+          `).join('')}
+        </div>
+        <div class="surface">
+          <p class="section-label">${t('Nawyki', 'Habits')}</p>
+          ${state.habits.map(h => `
+            <div class="row" onclick="toggleHabit(${h.id})" style="cursor:pointer">
+              <span>${h.name}</span>
+              <strong>${h.streak} d</strong>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+    function toggleWorkout(id) {
+      const w = state.workouts.find(x => x.id === id);
+      if (w) { w.done = !w.done; saveState(); render(); }
+    }
+    function toggleHabit(id) {
+      const h = state.habits.find(x => x.id === id);
+      if (!h) return;
+      h.done = !h.done; h.streak += h.done ? 1 : -1; saveState(); render();
+    }
+
+    function viewSettings() {
+      return `
+        <div class="surface">
+          <p class="section-label">${t('Ustawienia', 'Settings')}</p>
+          <div class="row">
+            <span>${t('Język', 'Language')}</span>
+            <button class="btn ghost compact" onclick="state.lang=state.lang==='pl'?'en':'pl';saveState();render();">${state.lang.toUpperCase()}</button>
+          </div>
+          <div class="row"><span>${t('Tryb offline', 'Offline mode')}</span><strong>ON</strong></div>
+          <div class="row"><span>${t('Szyfrowana kopia', 'Encrypted backup')}</span><strong>${state.settings.encryptedBackup ? 'ON' : 'OFF'}</strong></div>
+          <div style="margin-top:12px">
+            <button class="btn" onclick="openScreen('home')">← ${t('Wróć na Start', 'Back to Home')}</button>
+          </div>
+        </div>
+      `;
+    }
+
+    render();
+  </script>
+</body>
+</html>
