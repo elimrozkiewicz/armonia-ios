@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Armonía" />
-  <link rel="apple-touch-icon" href="icon.jpg?v=25" />
+  <link rel="apple-touch-icon" href="icon.jpg?v=26" />
   <title>Armonía</title>
   <style>
     :root {
@@ -434,7 +434,7 @@
       }
     });
 
-    var STORAGE_KEY = 'armonia_pwa_v22';
+    var STORAGE_KEY = 'armonia_pwa_v23';
     var QUOTES = [
       '„Spokój zaczyna się tam, gdzie przestajesz spieszyć się z samym sobą.”',
       '„Małe kroki powtarzane codziennie budują trwałą równowagę.”',
@@ -545,7 +545,7 @@
       goals: [],
       entries: [],
       recurringPayments: [],
-      medTab: 'breath',
+      medTab: null,
       breathMethod: '446',
       breathRunning: false,
       breathPhaseIdx: 0,
@@ -607,6 +607,7 @@
 
     try {
       var saved = localStorage.getItem(STORAGE_KEY)
+        || localStorage.getItem('armonia_pwa_v22')
         || localStorage.getItem('armonia_pwa_v21')
         || localStorage.getItem('armonia_pwa_v20')
         || localStorage.getItem('armonia_pwa_v19')
@@ -663,6 +664,7 @@
           if (!state.selectedMoveDate) state.selectedMoveDate = todayDateLabel();
           if (!BREATH_METHODS[state.breathMethod]) state.breathMethod = '446';
           state.breathRunning = false;
+          state.medTab = null;
         }
       }
     } catch (e) {}
@@ -729,6 +731,10 @@
     function go(s) {
       if (state.screen === 'meditation' && s !== 'meditation') {
         stopBreathTicker();
+      }
+      if (s === 'meditation') {
+        stopBreathTicker();
+        state.medTab = null;
       }
       state.screen = s;
       save();
@@ -1160,7 +1166,8 @@
 
     /* MEDYTACJA */
     function setMedTab(tab) {
-      state.medTab = tab;
+      stopBreathTicker();
+      state.medTab = (state.medTab === tab) ? null : tab;
       save();
       render();
     }
@@ -1357,13 +1364,20 @@
     }
 
     function viewMeditation() {
-      var tab = state.medTab || 'breath';
+      var tab = state.medTab || null;
       var tabsHtml = '<div class="med-tabs">' +
         '<button type="button" class="btn ' + (tab === 'breath' ? 'active-pill' : 'ghost') + '" onclick="setMedTab(\'breath\')">' + t('Ćwiczenia oddechowe', 'Breathwork') + '</button>' +
         '<button type="button" class="btn ' + (tab === 'audio' ? 'active-pill' : 'ghost') + '" onclick="setMedTab(\'audio\')">' + t('Muzyka do medytacji', 'Meditation music') + '</button>' +
         '<button type="button" class="btn ' + (tab === 'gratitude' ? 'active-pill' : 'ghost') + '" onclick="setMedTab(\'gratitude\')">' + t('Dziennik wdzięczności', 'Gratitude journal') + '</button>' +
         '<button type="button" class="btn ' + (tab === 'manifestations' ? 'active-pill' : 'ghost') + '" onclick="setMedTab(\'manifestations\')">' + t('Manifestacje', 'Manifestations') + '</button>' +
         '</div>';
+
+      var headerCard = '<div class="card" style="padding-bottom:10px"><p class="label">' + t('Medytacja', 'Meditation') + '</p>' + tabsHtml + '</div>';
+
+      if (!tab) {
+        return headerCard +
+          '<div class="card"><p class="muted">' + t('Wybierz podzakładkę powyżej, aby otworzyć jej zawartość.', 'Select a sub-tab above to open its content.') + '</p></div>';
+      }
 
       var bodyHtml = '';
 
@@ -1477,7 +1491,7 @@
           '</div>';
       }
 
-      return '<div class="card" style="padding-bottom:10px"><p class="label">' + t('Medytacja', 'Meditation') + '</p>' + tabsHtml + '</div>' + bodyHtml;
+      return headerCard + bodyHtml;
     }
 
     /* NAWYKI I RUTYNY */
