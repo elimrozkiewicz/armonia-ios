@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Armonía" />
-  <link rel="apple-touch-icon" href="icon.jpg?v=16" />
+  <link rel="apple-touch-icon" href="icon.jpg?v=17" />
   <title>Armonía</title>
   <style>
     :root {
@@ -292,7 +292,7 @@
       }
     });
 
-    var STORAGE_KEY = 'armonia_pwa_v13';
+    var STORAGE_KEY = 'armonia_pwa_v14';
     var QUOTES = [
       '„Spokój zaczyna się tam, gdzie przestajesz spieszyć się z samym sobą.”',
       '„Małe kroki powtarzane codziennie budują trwałą równowagę.”',
@@ -334,7 +334,7 @@
     };
 
     try {
-      var saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('armonia_pwa_v12') || localStorage.getItem('armonia_pwa_v11');
+      var saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('armonia_pwa_v13') || localStorage.getItem('armonia_pwa_v12') || localStorage.getItem('armonia_pwa_v11');
       if (saved) {
         var parsed = JSON.parse(saved);
         if (parsed && typeof parsed === 'object') {
@@ -559,7 +559,6 @@
             '<input id="gAdd_' + goal.id + '" type="number" min="0" step="0.01" placeholder="' + t('Kwota...', 'Amount...') + '" />' +
             '<button type="button" class="btn gold sm" onclick="addToGoal(' + goal.id + ')">' + t('Dopłać', 'Add') + '</button>' +
             '<button type="button" class="btn ghost sm" onclick="subtractFromGoal(' + goal.id + ')">' + t('Odejmij', 'Subtract') + '</button>' +
-            '<button type="button" class="btn ghost sm" onclick="resetGoalSaved(' + goal.id + ')">' + t('Wyzeruj', 'Reset') + '</button>' +
             '</div></div>';
         }
       } else {
@@ -700,16 +699,6 @@
       for (var i = 0; i < state.goals.length; i++) {
         if (state.goals[i].id === id) {
           state.goals[i].saved = Math.max(0, (Number(state.goals[i].saved) || 0) - sub);
-          break;
-        }
-      }
-      save(); render();
-    }
-
-    function resetGoalSaved(id) {
-      for (var i = 0; i < state.goals.length; i++) {
-        if (state.goals[i].id === id) {
-          state.goals[i].saved = 0;
           break;
         }
       }
