@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Armonía" />
-  <link rel="apple-touch-icon" href="icon.jpg?v=27" />
+  <link rel="apple-touch-icon" href="icon.jpg?v=28" />
   <title>Armonía</title>
   <style>
     :root {
@@ -102,6 +102,30 @@
       color: var(--muted);
       margin: 0 0 8px;
     }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--forest);
+    }
+    .metric-box {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      padding: 11px 12px;
+      margin-bottom: 8px;
+    }
+    .metric-box:last-child { margin-bottom: 0; }
+    .metric-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .metric-title { font-size: 13px; font-weight: 700; color: var(--forest); }
+    .metric-val { font-size: 16px; font-weight: 700; color: var(--gold-deep); }
+    .metric-desc { font-size: 12px; color: var(--muted); line-height: 1.4; margin: 0; }
     .quote-text {
       margin: 0;
       font-family: Georgia, "Times New Roman", serif;
@@ -434,7 +458,7 @@
       }
     });
 
-    var STORAGE_KEY = 'armonia_pwa_v24';
+    var STORAGE_KEY = 'armonia_pwa_v25';
     var QUOTES = [
       '„Spokój zaczyna się tam, gdzie przestajesz spieszyć się z samym sobą.”',
       '„Małe kroki powtarzane codziennie budują trwałą równowagę.”',
@@ -598,7 +622,8 @@
       workoutHistory: [],
       moveMonth: currentMonthKey(),
       selectedMoveDate: todayDateLabel(),
-      calc: { sex: 'f', age: 34, weight: 65, height: 168, pal: 1.55, waist: 72, hip: 98 }
+      calc: { sex: 'f', age: 34, weight: 65, height: 168, pal: 1.55, waist: 72, hip: 98 },
+      calcSavedNotice: ''
     };
 
     var runtimeAudioUrls = {};
@@ -607,6 +632,7 @@
 
     try {
       var saved = localStorage.getItem(STORAGE_KEY)
+        || localStorage.getItem('armonia_pwa_v24')
         || localStorage.getItem('armonia_pwa_v23')
         || localStorage.getItem('armonia_pwa_v22')
         || localStorage.getItem('armonia_pwa_v21')
@@ -664,8 +690,12 @@
           if (!state.moveMonth) state.moveMonth = currentMonthKey();
           if (!state.selectedMoveDate) state.selectedMoveDate = todayDateLabel();
           if (!BREATH_METHODS[state.breathMethod]) state.breathMethod = '446';
+          if (!state.calc || typeof state.calc !== 'object') {
+            state.calc = { sex: 'f', age: 34, weight: 65, height: 168, pal: 1.55, waist: 72, hip: 98 };
+          }
           state.breathRunning = false;
           state.medTab = null;
+          state.calcSavedNotice = '';
         }
       }
     } catch (e) {}
@@ -736,6 +766,9 @@
       if (s === 'meditation') {
         stopBreathTicker();
         state.medTab = null;
+      }
+      if (s !== 'calculators') {
+        state.calcSavedNotice = '';
       }
       state.screen = s;
       save();
@@ -1984,27 +2017,95 @@
       return tabsHtml + bodyHtml;
     }
 
+    function saveCalcData() {
+      var sexEl = document.getElementById('cSex');
+      var ageEl = document.getElementById('cAge');
+      var palEl = document.getElementById('cPal');
+      var wEl = document.getElementById('cWeight');
+      var hEl = document.getElementById('cHeight');
+      var waistEl = document.getElementById('cWaist');
+      var hipEl = document.getElementById('cHip');
+
+      state.calc = {
+        sex: sexEl ? sexEl.value : (state.calc.sex || 'f'),
+        age: ageEl ? Math.max(10, Math.min(110, Number(ageEl.value) || 30)) : state.calc.age,
+        pal: palEl ? Math.max(1.1, Math.min(2.5, Number(palEl.value) || 1.4)) : state.calc.pal,
+        weight: wEl ? Math.max(20, Math.min(300, Number(wEl.value) || 65)) : state.calc.weight,
+        height: hEl ? Math.max(100, Math.min(240, Number(hEl.value) || 168)) : state.calc.height,
+        waist: waistEl ? Math.max(30, Math.min(220, Number(waistEl.value) || 72)) : state.calc.waist,
+        hip: hipEl ? Math.max(40, Math.min(240, Number(hipEl.value) || 98)) : state.calc.hip
+      };
+      state.calcSavedNotice = t('Dane zapisane — zostaną do czasu zmiany.', 'Data saved until you change them.');
+      save();
+      render();
+    }
+
+    function bmiStatusText(bmiVal) {
+      var b = Number(bmiVal) || 0;
+      if (b < 18.5) return t('Niedowaga (< 18,5)', 'Underweight (< 18.5)');
+      if (b < 25) return t('Norma (18,5–24,9)', 'Normal (18.5–24.9)');
+      if (b < 30) return t('Nadwaga (25–29,9)', 'Overweight (25–29.9)');
+      return t('Otyłość (≥ 30)', 'Obesity (≥ 30)');
+    }
+
+    function whrStatusText(whrVal, sex) {
+      var w = Number(whrVal) || 0;
+      var limit = sex === 'f' ? 0.85 : 0.90;
+      return w <= limit
+        ? t('Norma (≤ ' + limit.toFixed(2) + ')', 'Normal (≤ ' + limit.toFixed(2) + ')')
+        : t('Podwyższony (> ' + limit.toFixed(2) + ')', 'Elevated (> ' + limit.toFixed(2) + ')');
+    }
+
     function viewCalculators() {
-      var c = state.calc;
+      var c = state.calc || { sex: 'f', age: 34, weight: 65, height: 168, pal: 1.55, waist: 72, hip: 98 };
       var bmr = c.sex === 'f' ? (10 * c.weight + 6.25 * c.height - 5 * c.age - 161) : (10 * c.weight + 6.25 * c.height - 5 * c.age + 5);
       var tdee = Math.round(bmr * c.pal);
       var bmi = (c.weight / Math.pow(c.height / 100, 2)).toFixed(1);
       var whr = (c.waist / c.hip).toFixed(2);
-      return '<div class="card"><p class="label">' + t('Kalkulatory', 'Calculators') + '</p>' +
-        '<select onchange="state.calc.sex=this.value;save();render();"><option value="f"' + (c.sex === 'f' ? ' selected' : '') + '>' + t('Kobieta', 'Female') + '</option><option value="m"' + (c.sex === 'm' ? ' selected' : '') + '>' + t('Mężczyzna', 'Male') + '</option></select>' +
-        '<div class="grid2">' +
-        '<input type="number" value="' + c.age + '" onchange="state.calc.age=+this.value||30;save();render();" />' +
-        '<input type="number" step="0.05" value="' + c.pal + '" onchange="state.calc.pal=+this.value||1.4;save();render();" />' +
-        '<input type="number" value="' + c.weight + '" onchange="state.calc.weight=+this.value||65;save();render();" />' +
-        '<input type="number" value="' + c.height + '" onchange="state.calc.height=+this.value||168;save();render();" />' +
-        '<input type="number" value="' + c.waist + '" onchange="state.calc.waist=+this.value||70;save();render();" />' +
-        '<input type="number" value="' + c.hip + '" onchange="state.calc.hip=+this.value||95;save();render();" />' +
+
+      return '<div class="card">' +
+        '<p class="label">' + t('Twoje dane (zapisują się na stałe do zmiany)', 'Your data (saved until changed)') + '</p>' +
+        '<div class="field" style="margin-bottom:10px">' +
+        '<label for="cSex">' + t('Płeć', 'Sex') + '</label>' +
+        '<select id="cSex" onchange="saveCalcData()">' +
+        '<option value="f"' + (c.sex === 'f' ? ' selected' : '') + '>' + t('Kobieta', 'Female') + '</option>' +
+        '<option value="m"' + (c.sex === 'm' ? ' selected' : '') + '>' + t('Mężczyzna', 'Male') + '</option>' +
+        '</select></div>' +
+        '<div class="grid2" style="margin-bottom:10px">' +
+        '<div class="field"><label for="cAge">' + t('Wiek (lata)', 'Age (years)') + '</label><input id="cAge" type="number" min="10" max="110" value="' + c.age + '" onchange="saveCalcData()" /></div>' +
+        '<div class="field"><label for="cPal">' + t('Aktywność (PAL)', 'Activity (PAL)') + '</label><input id="cPal" type="number" min="1.1" max="2.5" step="0.05" value="' + c.pal + '" onchange="saveCalcData()" /></div>' +
+        '<div class="field"><label for="cWeight">' + t('Waga (kg)', 'Weight (kg)') + '</label><input id="cWeight" type="number" min="20" max="300" step="0.1" value="' + c.weight + '" onchange="saveCalcData()" /></div>' +
+        '<div class="field"><label for="cHeight">' + t('Wzrost (cm)', 'Height (cm)') + '</label><input id="cHeight" type="number" min="100" max="240" value="' + c.height + '" onchange="saveCalcData()" /></div>' +
+        '<div class="field"><label for="cWaist">' + t('Obwód talii (cm)', 'Waist (cm)') + '</label><input id="cWaist" type="number" min="30" max="220" step="0.5" value="' + c.waist + '" onchange="saveCalcData()" /></div>' +
+        '<div class="field"><label for="cHip">' + t('Obwód bioder (cm)', 'Hips (cm)') + '</label><input id="cHip" type="number" min="40" max="240" step="0.5" value="' + c.hip + '" onchange="saveCalcData()" /></div>' +
         '</div>' +
-        '<div class="row"><span>PPM</span><strong>' + Math.round(bmr) + ' kcal</strong></div>' +
-        '<div class="row"><span>CMP</span><strong>' + tdee + ' kcal</strong></div>' +
-        '<div class="row"><span>BMI</span><strong>' + bmi + '</strong></div>' +
-        '<div class="row"><span>WHR</span><strong>' + whr + '</strong></div>' +
-        '<div style="margin-top:12px"><button type="button" class="btn ghost" onclick="go(\'diet\')">← ' + t('Wróć do Diety', 'Back to Diet') + '</button></div></div>';
+        '<p class="muted" style="font-size:12px;margin-bottom:10px">' +
+        t('Podpowiedź PAL: 1.2 brak ruchu · 1.4 lekka · 1.6 umiarkowana (3–4 treningi/tyg.) · 1.8 wysoka.', 'PAL guide: 1.2 sedentary · 1.4 light · 1.6 moderate (3–4 workouts/wk) · 1.8 high.') +
+        '</p>' +
+        '<button type="button" class="btn gold" onclick="saveCalcData()">' + t('Zapisz dane', 'Save data') + '</button>' +
+        (state.calcSavedNotice ? '<p class="muted" style="font-size:12px;color:var(--forest);margin-top:8px;text-align:center">✓ ' + state.calcSavedNotice + '</p>' : '') +
+        '</div>' +
+
+        '<div class="card">' +
+        '<p class="label">' + t('Wyniki i co oznaczają', 'Results and meanings') + '</p>' +
+        '<div class="metric-box">' +
+        '<div class="metric-head"><span class="metric-title">' + t('PPM (Podstawowa Przemiana Materii)', 'BMR (Basal Metabolic Rate)') + '</span><span class="metric-val">' + Math.round(bmr) + ' kcal</span></div>' +
+        '<p class="metric-desc">' + t('Minimum kalorii potrzebne organizmowi w pełnym spoczynku (oddychanie, praca narządów, temperatura ciała).', 'Minimum calories your body needs at complete rest.') + '</p>' +
+        '</div>' +
+        '<div class="metric-box">' +
+        '<div class="metric-head"><span class="metric-title">' + t('CMP (Całkowita Przemiana Materii)', 'TDEE (Total Daily Energy)') + '</span><span class="metric-val">' + tdee + ' kcal</span></div>' +
+        '<p class="metric-desc">' + t('Dzienne zapotrzebowanie z uwzględnieniem ruchu (PAL). Tyle kalorii pozwala utrzymać wagę; jest też celem w zakładce Dieta → Kalorie.', 'Your daily maintenance calories including activity (PAL). Used as the goal in Diet → Calories.') + '</p>' +
+        '</div>' +
+        '<div class="metric-box">' +
+        '<div class="metric-head"><span class="metric-title">' + t('BMI (Wskaźnik masy ciała)', 'BMI (Body Mass Index)') + '</span><span class="metric-val">' + bmi + '</span></div>' +
+        '<p class="metric-desc">' + bmiStatusText(bmi) + ' · ' + t('Stosunek wagi do kwadratu wzrostu. Orientacyjny wskaźnik, nie uwzględnia proporcji mięśni do tkanki tłuszczowej.', 'Weight-to-height ratio. A rough screening metric.') + '</p>' +
+        '</div>' +
+        '<div class="metric-box">' +
+        '<div class="metric-head"><span class="metric-title">' + t('WHR (Talia do bioder)', 'WHR (Waist-to-Hip Ratio)') + '</span><span class="metric-val">' + whr + '</span></div>' +
+        '<p class="metric-desc">' + whrStatusText(whr, c.sex) + ' · ' + t('Pokazuje rozłożenie tkanki tłuszczowej (talia ÷ biodra).', 'Indicates fat distribution (waist ÷ hips).') + '</p>' +
+        '</div>' +
+        '<div style="margin-top:12px"><button type="button" class="btn ghost" onclick="go(\'diet\')">← ' + t('Wróć do Diety', 'Back to Diet') + '</button></div>' +
+        '</div>';
     }
 
     /* RUCH */
