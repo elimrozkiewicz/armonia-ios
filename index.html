@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#f4f7f5" />
+  <meta name="theme-color" content="#143b2a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Armonía" />
-  <link rel="apple-touch-icon" href="icon.jpg?v=3" />
+  <link rel="apple-touch-icon" href="icon.jpg?v=4" />
   <title>Armonía</title>
   <style>
     :root {
@@ -16,11 +16,13 @@
       --surface-soft: #edf2ef;
       --ink: #1b2822;
       --muted: #65766e;
-      --forest: #264e3e;
-      --gold: #a9863d;
-      --line: rgba(27, 40, 34, 0.08);
-      --radius-lg: 22px;
-      --radius-md: 14px;
+      --forest: #143b2a;
+      --forest-soft: #264e3e;
+      --gold: #d6b263;
+      --gold-deep: #a9863d;
+      --line: rgba(27, 40, 34, 0.09);
+      --radius-lg: 20px;
+      --radius-md: 13px;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
@@ -28,83 +30,131 @@
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
       background: var(--bg);
       color: var(--ink);
-      padding: 0 0 calc(92px + env(safe-area-inset-bottom));
-      letter-spacing: -0.01em;
+      padding-bottom: calc(36px + env(safe-area-inset-bottom));
     }
-    header {
+    header.topbar {
       position: sticky;
       top: 0;
-      z-index: 10;
-      background: rgba(244, 247, 245, 0.86);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border-bottom: 1px solid var(--line);
-      padding: calc(12px + env(safe-area-inset-top)) 18px 12px;
-      display: flex;
+      z-index: 30;
+      background: var(--forest);
+      padding: max(54px, calc(env(safe-area-inset-top) + 18px)) 16px 14px;
+      display: grid;
+      grid-template-columns: 42px 1fr 42px;
       align-items: center;
-      justify-content: space-between;
-      gap: 12px;
+      gap: 8px;
+      box-shadow: 0 6px 20px rgba(20, 59, 42, 0.16);
     }
-    .header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .back-btn {
-      background: var(--surface);
-      color: var(--forest);
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      width: 34px;
-      height: 34px;
-      font-size: 16px;
-      cursor: pointer;
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid rgba(214, 178, 99, 0.35);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--gold);
+      font-size: 18px;
       display: grid;
       place-items: center;
-      flex: 0 0 auto;
-    }
-    h1 {
-      margin: 0;
-      font-size: 17px;
-      font-weight: 600;
-      color: var(--ink);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .lang-btn {
-      background: transparent;
-      color: var(--forest);
-      border: 1px solid rgba(38, 78, 62, 0.22);
-      border-radius: 999px;
-      padding: 6px 11px;
-      font-weight: 600;
-      font-size: 11px;
       cursor: pointer;
-      flex: 0 0 auto;
     }
-    main { max-width: 640px; margin: 0 auto; padding: 18px 16px 8px; }
-    .surface {
-      background: var(--surface);
-      border-radius: var(--radius-lg);
-      padding: 18px;
-      margin-bottom: 14px;
-      box-shadow: 0 1px 2px rgba(27, 40, 34, 0.04);
+    .brand-title {
+      margin: 0;
+      text-align: center;
+      font-family: Georgia, "Times New Roman", "Playfair Display", serif;
+      font-size: 24px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      color: var(--gold);
+      line-height: 1.1;
     }
-    .section-label {
-      font-size: 11px;
+    .category-drawer {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      background: #103123;
+      border-bottom: 1px solid rgba(214, 178, 99, 0.25);
+      padding: 12px 16px 14px;
+      display: none;
+    }
+    .category-drawer.open { display: block; }
+    .category-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .cat-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(214, 178, 99, 0.25);
+      color: #f4f7f5;
+      border-radius: 12px;
+      padding: 11px 12px;
+      text-align: left;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .cat-btn.active {
+      background: rgba(214, 178, 99, 0.18);
+      border-color: var(--gold);
+      color: var(--gold);
       font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--muted);
-      margin: 0 0 10px;
     }
-    .muted { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .metric-tile {
+    main { max-width: 640px; margin: 0 auto; padding: 16px; }
+    .surface {
       background: var(--surface);
       border-radius: var(--radius-lg);
       padding: 16px;
       margin-bottom: 14px;
-      box-shadow: 0 1px 2px rgba(27, 40, 34, 0.04);
+      border: 1px solid var(--line);
     }
-    .metric-value { font-size: 26px; font-weight: 600; color: var(--forest); margin: 6px 0 12px; }
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin: 0;
+    }
+    .week-strip {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .day-pill {
+      border: 1px solid var(--line);
+      background: var(--bg);
+      border-radius: 12px;
+      padding: 8px 2px;
+      text-align: center;
+      cursor: pointer;
+      color: var(--ink);
+    }
+    .day-pill.selected {
+      background: var(--forest);
+      border-color: var(--forest);
+      color: var(--gold);
+    }
+    .day-pill small { display: block; font-size: 10px; opacity: 0.8; }
+    .day-pill strong { display: block; font-size: 14px; margin-top: 2px; }
+    .day-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--gold-deep);
+      margin: 4px auto 0;
+    }
+    .day-pill.selected .day-dot { background: var(--gold); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .metric-val { font-size: 25px; font-weight: 600; color: var(--forest); margin: 4px 0 10px; }
     .btn {
       background: var(--forest);
       color: #fff;
@@ -116,27 +166,14 @@
       cursor: pointer;
       width: 100%;
     }
-    .btn.gold { background: var(--gold); color: #fff; }
-    .btn.ghost {
-      background: var(--surface-soft);
-      color: var(--forest);
-    }
-    .btn.compact {
-      width: auto;
-      padding: 7px 12px;
-      font-size: 12px;
-      border-radius: 999px;
-    }
-    .inline-form {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 12px;
-      flex-wrap: wrap;
-    }
+    .btn.gold { background: var(--gold-deep); color: #fff; }
+    .btn.ghost { background: var(--surface-soft); color: var(--forest); }
+    .btn.compact { width: auto; padding: 7px 12px; font-size: 12px; border-radius: 999px; }
+    .inline-form { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
     .inline-form input, .inline-form select { margin: 0; flex: 1 1 120px; }
     input, select {
       width: 100%;
-      padding: 11px 13px;
+      padding: 10px 12px;
       border: 1px solid var(--line);
       border-radius: var(--radius-md);
       font-size: 15px;
@@ -148,122 +185,57 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 13px 0;
+      padding: 11px 0;
       border-bottom: 1px solid var(--line);
-      gap: 12px;
-      font-size: 15px;
+      gap: 10px;
+      font-size: 14px;
     }
-    .row:last-child { border-bottom: 0; padding-bottom: 2px; }
-    .row:first-child { padding-top: 2px; }
-    .quote {
-      font-size: 18px;
-      line-height: 1.45;
-      font-weight: 400;
-      color: var(--ink);
-      margin: 4px 0 0;
-    }
-    .splash {
-      min-height: 74vh;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      text-align: center;
-      padding: 28px 16px;
-    }
-    .splash .emblem {
-      width: 76px;
-      height: 76px;
-      border-radius: 24px;
-      background: var(--forest);
-      color: #f3e5c3;
-      display: grid;
-      place-items: center;
-      font-size: 32px;
-      margin-bottom: 18px;
-      box-shadow: 0 10px 28px rgba(38, 78, 62, 0.16);
-    }
-    nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: rgba(255, 255, 255, 0.9);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border-top: 1px solid var(--line);
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
-    }
-    nav button {
-      background: none;
-      border: 0;
-      color: var(--muted);
-      font-size: 10px;
-      padding: 6px 2px;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      border-radius: 12px;
-    }
-    nav button.active {
-      color: var(--forest);
-      font-weight: 600;
-      background: rgba(38, 78, 62, 0.06);
-    }
+    .row:last-child { border-bottom: 0; padding-bottom: 0; }
+    .muted { color: var(--muted); font-size: 13px; margin: 0; }
     .timer-num {
-      font-size: 46px;
+      font-size: 44px;
       font-weight: 300;
       font-variant-numeric: tabular-nums;
       color: var(--forest);
       text-align: center;
-      margin: 10px 0 16px;
+      margin: 8px 0 14px;
     }
-    .menu-link {
-      width: 100%;
-      background: transparent;
-      border: 0;
-      border-bottom: 1px solid var(--line);
-      padding: 15px 4px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 15px;
-      color: var(--ink);
-      cursor: pointer;
-      text-align: left;
-    }
-    .menu-link:last-child { border-bottom: 0; }
   </style>
 </head>
 <body>
-  <header>
-    <div class="header-left">
-      <button id="backBtn" class="back-btn" style="display:none" onclick="goBack()">←</button>
-      <h1 id="headerTitle">Armonía</h1>
-    </div>
-    <button class="lang-btn" onclick="toggleLang()">PL / EN</button>
+  <header class="topbar">
+    <button class="icon-btn" aria-label="Kategorie" onclick="toggleDrawer()">☰</button>
+    <h1 class="brand-title">Armonía</h1>
+    <button class="icon-btn" aria-label="Ustawienia" onclick="openScreen('settings')">⚙</button>
   </header>
+
+  <div id="categoryDrawer" class="category-drawer">
+    <div class="category-grid">
+      <button class="cat-btn" data-screen="home" onclick="selectCategory('home')"><span>1. Start</span><span>›</span></button>
+      <button class="cat-btn" data-screen="finances" onclick="selectCategory('finances')"><span>2. Finanse</span><span>›</span></button>
+      <button class="cat-btn" data-screen="diet" onclick="selectCategory('diet')"><span>3. Dieta</span><span>›</span></button>
+      <button class="cat-btn" data-screen="meditation" onclick="selectCategory('meditation')"><span>4. Spokój</span><span>›</span></button>
+      <button class="cat-btn" data-screen="movement" onclick="selectCategory('movement')"><span>5. Ruch i nawyki</span><span>›</span></button>
+    </div>
+  </div>
 
   <main id="app"></main>
 
-  <nav id="bottomNav">
-    <button data-tab="home" onclick="navigate('home')"><span>◦</span><span id="navHome">Start</span></button>
-    <button data-tab="finances" onclick="navigate('finances')"><span>◈</span><span id="navFin">Finanse</span></button>
-    <button data-tab="diet" onclick="navigate('diet')"><span>❀</span><span id="navDiet">Dieta</span></button>
-    <button data-tab="meditation" onclick="navigate('meditation')"><span>☽</span><span id="navMed">Spokój</span></button>
-    <button data-tab="more" onclick="navigate('more')"><span>⋯</span><span id="navMore">Więcej</span></button>
-  </nav>
-
   <script>
-    const STORAGE_KEY = 'armonia_pwa_state_v1';
+    const STORAGE_KEY = 'armonia_pwa_v2';
     const defaultState = {
       lang: 'pl',
-      screen: 'splash',
-      prevScreen: 'home',
+      screen: 'home',
+      selectedDay: 0,
+      events: {
+        0: ['Poranny spacer · 08:00', 'Przegląd budżetu · 18:30'],
+        1: ['Zakupy na obiad · 17:00'],
+        2: ['Sesja oddechowa · 20:00'],
+        3: [],
+        4: ['Trening mobilności · 09:00'],
+        5: [],
+        6: ['Spokojny poranek · bez planu']
+      },
       waterCups: 3,
       steps: 4200,
       entries: [
@@ -303,129 +275,127 @@
         return structuredClone(defaultState);
       }
     }
-
     function saveState() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
     }
-
-    function toggleLang() {
-      state.lang = state.lang === 'pl' ? 'en' : 'pl';
-      saveState();
-      render();
-    }
-
-    function navigate(screen) {
-      if (screen !== state.screen) {
-        state.prevScreen = state.screen;
-        state.screen = screen;
-        saveState();
-      }
-      render();
-    }
-
-    function goBack() {
-      if (state.screen === 'calculators') {
-        state.screen = 'diet';
-      } else if (['habits', 'movement', 'settings'].includes(state.screen)) {
-        state.screen = 'more';
-      } else {
-        state.screen = state.prevScreen || 'home';
-      }
-      saveState();
-      render();
-    }
-
     function t(pl, en) { return state.lang === 'pl' ? pl : en; }
 
-    function render() {
-      const pl = state.lang === 'pl';
-      document.getElementById('navHome').textContent = pl ? 'Start' : 'Home';
-      document.getElementById('navFin').textContent = pl ? 'Finanse' : 'Finance';
-      document.getElementById('navDiet').textContent = pl ? 'Dieta' : 'Diet';
-      document.getElementById('navMed').textContent = pl ? 'Spokój' : 'Calm';
-      document.getElementById('navMore').textContent = pl ? 'Więcej' : 'More';
+    function toggleDrawer() {
+      document.getElementById('categoryDrawer').classList.toggle('open');
+    }
+    function selectCategory(screen) {
+      document.getElementById('categoryDrawer').classList.remove('open');
+      openScreen(screen);
+    }
+    function openScreen(screen) {
+      state.screen = screen;
+      saveState();
+      render();
+    }
 
-      const backBtn = document.getElementById('backBtn');
-      const bottomNav = document.getElementById('bottomNav');
-      const isSplash = state.screen === 'splash';
-      bottomNav.style.display = isSplash ? 'none' : 'grid';
-      backBtn.style.display = (!isSplash && state.screen !== 'home') ? 'grid' : 'none';
-
-      document.querySelectorAll('nav button').forEach(btn => {
-        const tab = btn.dataset.tab;
-        const active = tab === state.screen || (tab === 'more' && ['more', 'habits', 'movement', 'settings'].includes(state.screen));
-        btn.classList.toggle('active', active);
+    function getWeekDays() {
+      const namesPl = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb', 'Nd'];
+      const namesEn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      const now = new Date();
+      const mondayOffset = (now.getDay() + 6) % 7;
+      const monday = new Date(now);
+      monday.setDate(now.getDate() - mondayOffset);
+      return Array.from({ length: 7 }, (_, i) => {
+        const d = new Date(monday);
+        d.setDate(monday.getDate() + i);
+        return { index: i, label: (state.lang === 'pl' ? namesPl : namesEn)[i], num: d.getDate() };
       });
+    }
 
-      const titles = {
-        splash: 'Armonía',
-        home: 'Armonía',
-        finances: t('Finanse', 'Finances'),
-        diet: t('Dieta', 'Diet'),
-        calculators: t('Kalkulatory', 'Calculators'),
-        meditation: t('Spokój', 'Calm'),
-        more: t('Więcej', 'More'),
-        habits: t('Nawyki', 'Habits'),
-        movement: t('Ruch', 'Movement'),
-        settings: t('Ustawienia', 'Settings')
-      };
-      document.getElementById('headerTitle').textContent = titles[state.screen] || 'Armonía';
-
+    function render() {
+      document.querySelectorAll('.cat-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.screen === state.screen);
+      });
       const app = document.getElementById('app');
-      if (state.screen === 'splash') app.innerHTML = viewSplash();
-      else if (state.screen === 'home') app.innerHTML = viewHome();
+      if (state.screen === 'home') app.innerHTML = viewHome();
       else if (state.screen === 'finances') app.innerHTML = viewFinances();
       else if (state.screen === 'diet') app.innerHTML = viewDiet();
       else if (state.screen === 'calculators') app.innerHTML = viewCalculators();
       else if (state.screen === 'meditation') app.innerHTML = viewMeditation();
-      else if (state.screen === 'more') app.innerHTML = viewMore();
-      else if (state.screen === 'habits') app.innerHTML = viewHabits();
       else if (state.screen === 'movement') app.innerHTML = viewMovement();
       else if (state.screen === 'settings') app.innerHTML = viewSettings();
     }
 
-    function viewSplash() {
+    function viewHome() {
+      const days = getWeekDays();
+      const sel = state.selectedDay || 0;
+      const dayEvents = state.events[sel] || [];
+      const income = state.entries.filter(e => e.type === 'income').reduce((a, b) => a + b.amount, 0);
+      const expense = state.entries.filter(e => e.type === 'expense').reduce((a, b) => a + b.amount, 0);
+
       return `
-        <div class="splash">
-          <div class="emblem">A</div>
-          <h2 style="font-size:28px;font-weight:500;margin:0 0 6px;color:var(--forest)">Armonía</h2>
-          <p class="muted" style="font-style:italic;margin:0 0 28px">vivir en armonía · offline</p>
-          <button class="btn" style="max-width:220px" onclick="navigate('home')">${t('Otwórz', 'Enter')}</button>
+        <div class="surface">
+          <div class="section-head">
+            <p class="section-label">${t('Kalendarz tygodnia', 'Weekly calendar')}</p>
+            <span class="muted">${days[sel].label}${days[sel].num}</span>
+          </div>
+          <div class="week-strip">
+            ${days.map(d => `
+              <button class="day-pill ${d.index === sel ? 'selected' : ''}" onclick="state.selectedDay=${d.index};saveState();render();">
+                <small>${d.label}</small>
+                <strong>${d.num}</strong>
+                ${(state.events[d.index] && state.events[d.index].length) ? '<span class="day-dot"></span>' : '<span style="display:block;height:9px"></span>'}
+              </button>
+            `).join('')}
+          </div>
+          <div class="inline-form">
+            <input id="eventInput" placeholder="${t('Dodaj wydarzenie na ten dzień...', 'Add event for this day...')}" />
+            <button class="btn gold compact" onclick="addEvent()">${t('Dodaj', 'Add')}</button>
+          </div>
+          ${dayEvents.length
+            ? dayEvents.map((ev, i) => `
+                <div class="row">
+                  <span>${ev}</span>
+                  <button class="btn ghost compact" onclick="removeEvent(${i})">×</button>
+                </div>
+              `).join('')
+            : `<p class="muted">${t('Brak zaplanowanych wydarzeń.', 'No events scheduled.')}</p>`}
+        </div>
+
+        <div class="grid-2">
+          <div class="surface">
+            <p class="section-label">${t('Woda', 'Water')}</p>
+            <div class="metric-val">${state.waterCups} / 8</div>
+            <button class="btn ghost compact" onclick="state.waterCups=Math.min(16,state.waterCups+1);saveState();render();">+1</button>
+          </div>
+          <div class="surface">
+            <p class="section-label">${t('Saldo', 'Balance')}</p>
+            <div class="metric-val">${income - expense} zł</div>
+            <button class="btn ghost compact" onclick="openScreen('finances')">${t('Finanse', 'Finances')}</button>
+          </div>
+        </div>
+
+        <div class="surface">
+          <div class="row" style="padding:0">
+            <div>
+              <p class="section-label" style="margin-bottom:3px">${t('Dieta i kalkulatory', 'Diet & calculators')}</p>
+              <p class="muted">PPM, PAL, CMP, BMI, WHR</p>
+            </div>
+            <button class="btn gold compact" onclick="openScreen('calculators')">${t('Otwórz', 'Open')}</button>
+          </div>
         </div>
       `;
     }
 
-    function viewHome() {
-      const income = state.entries.filter(e => e.type === 'income').reduce((a, b) => a + b.amount, 0);
-      const expense = state.entries.filter(e => e.type === 'expense').reduce((a, b) => a + b.amount, 0);
-      const minutes = state.workouts.filter(w => w.done).reduce((a, b) => a + b.minutes, 0);
-      return `
-        <div class="surface">
-          <p class="section-label">${t('Dziś', 'Today')}</p>
-          <p class="quote">„${t('Spokój zaczyna się tam, gdzie przestajesz spieszyć się z samym sobą.', 'Peace begins where you stop rushing yourself.')}”</p>
-        </div>
-        <div class="grid-2">
-          <div class="metric-tile">
-            <p class="section-label">${t('Woda', 'Water')}</p>
-            <div class="metric-value">${state.waterCups} <span style="font-size:14px;color:var(--muted);font-weight:400">/ 8</span></div>
-            <button class="btn ghost compact" onclick="state.waterCups=Math.min(16,state.waterCups+1);saveState();render();">+1 ${t('szklanka', 'glass')}</button>
-          </div>
-          <div class="metric-tile">
-            <p class="section-label">${t('Kroki', 'Steps')}</p>
-            <div class="metric-value">${state.steps}</div>
-            <button class="btn ghost compact" onclick="state.steps+=500;saveState();render();">+500</button>
-          </div>
-        </div>
-        <div class="surface">
-          <p class="section-label">${t('Równowaga', 'Overview')}</p>
-          <div class="row"><span class="muted">${t('Saldo', 'Balance')}</span><strong>${income - expense} zł</strong></div>
-          <div class="row"><span class="muted">${t('Ruch dziś', 'Movement')}</span><strong>${minutes} min</strong></div>
-          <div class="row">
-            <span class="muted">${t('Kalkulatory diety', 'Diet calculators')}</span>
-            <button class="btn gold compact" onclick="navigate('calculators')">${t('Otwórz', 'Open')}</button>
-          </div>
-        </div>
-      `;
+    function addEvent() {
+      const el = document.getElementById('eventInput');
+      if (!el.value.trim()) return;
+      const day = state.selectedDay || 0;
+      state.events[day] = state.events[day] || [];
+      state.events[day].unshift(el.value.trim());
+      saveState();
+      render();
+    }
+    function removeEvent(idx) {
+      const day = state.selectedDay || 0;
+      state.events[day].splice(idx, 1);
+      saveState();
+      render();
     }
 
     function viewFinances() {
@@ -433,254 +403,13 @@
       const expense = state.entries.filter(e => e.type === 'expense').reduce((a, b) => a + b.amount, 0);
       return `
         <div class="surface">
-          <p class="section-label">${t('Saldo miesiąca', 'Monthly balance')}</p>
-          <div class="metric-value" style="margin-bottom:10px">${income - expense} zł</div>
-          <div class="row"><span class="muted">${t('Przychody', 'Income')}</span><span>+${income} zł</span></div>
-          <div class="row"><span class="muted">${t('Wydatki', 'Expenses')}</span><span>-${expense} zł</span></div>
+          <p class="section-label">${t('Saldo', 'Balance')}</p>
+          <div class="metric-val">${income - expense} zł</div>
+          <p class="muted">+${income} zł · -${expense} zł</p>
         </div>
         <div class="surface">
-          <p class="section-label">${t('Nowy wpis', 'New entry')}</p>
           <div class="inline-form">
             <input id="finTitle" placeholder="${t('Tytuł', 'Title')}" />
             <input id="finAmount" type="number" placeholder="${t('Kwota', 'Amount')}" />
             <select id="finType">
-              <option value="expense">${t('Wydatek', 'Expense')}</option>
-              <option value="income">${t('Przychód', 'Income')}</option>
-            </select>
-          </div>
-          <button class="btn" onclick="addEntry()">${t('Dodaj', 'Add')}</button>
-        </div>
-        <div class="surface">
-          <p class="section-label">${t('Historia', 'History')}</p>
-          ${state.entries.map(e => `
-            <div class="row">
-              <span>${e.title}</span>
-              <span style="color:${e.type === 'income' ? 'var(--forest)' : 'var(--muted)'};font-weight:500">${e.type === 'income' ? '+' : '-'}${e.amount} zł</span>
-            </div>
-          `).join('')}
-        </div>
-      `;
-    }
-
-    function addEntry() {
-      const title = document.getElementById('finTitle').value.trim();
-      const amount = Number(document.getElementById('finAmount').value);
-      const type = document.getElementById('finType').value;
-      if (!title || !amount) return;
-      state.entries.unshift({ id: Date.now(), title, amount, type });
-      saveState();
-      render();
-    }
-
-    function viewDiet() {
-      return `
-        <div class="surface">
-          <div class="row" style="padding:0">
-            <div>
-              <p class="section-label" style="margin-bottom:4px">${t('Kalkulatory', 'Calculators')}</p>
-              <p class="muted">PPM, PAL, CMP, BMI, WHR</p>
-            </div>
-            <button class="btn gold compact" onclick="navigate('calculators')">${t('Otwórz', 'Open')}</button>
-          </div>
-        </div>
-        <div class="surface">
-          <p class="section-label">${t('Posiłki', 'Meals')}</p>
-          <div class="inline-form">
-            <input id="mealInput" placeholder="${t('Dodaj posiłek...', 'Add meal...')}" />
-            <button class="btn compact" onclick="addMeal()">${t('Dodaj', 'Add')}</button>
-          </div>
-          ${state.meals.map(m => `
-            <div class="row" onclick="toggleMeal(${m.id})" style="cursor:pointer">
-              <span style="${m.done ? 'text-decoration:line-through;color:var(--muted)' : ''}">${m.name}</span>
-              <span style="color:var(--forest)">${m.done ? '✓' : '○'}</span>
-            </div>
-          `).join('')}
-        </div>
-        <div class="surface">
-          <p class="section-label">${t('Zakupy', 'Shopping')}</p>
-          <div class="inline-form">
-            <input id="shopInput" placeholder="${t('Dodaj produkt...', 'Add item...')}" />
-            <button class="btn ghost compact" onclick="addShop()">${t('Dodaj', 'Add')}</button>
-          </div>
-          ${state.shopping.map(s => `
-            <div class="row" onclick="toggleShop(${s.id})" style="cursor:pointer">
-              <span style="${s.done ? 'text-decoration:line-through;color:var(--muted)' : ''}">${s.name}</span>
-              <span style="color:var(--forest)">${s.done ? '✓' : '○'}</span>
-            </div>
-          `).join('')}
-        </div>
-      `;
-    }
-
-    function addMeal() {
-      const el = document.getElementById('mealInput');
-      if (!el.value.trim()) return;
-      state.meals.unshift({ id: Date.now(), name: el.value.trim(), done: false });
-      saveState(); render();
-    }
-    function toggleMeal(id) {
-      const m = state.meals.find(x => x.id === id);
-      if (m) { m.done = !m.done; saveState(); render(); }
-    }
-    function addShop() {
-      const el = document.getElementById('shopInput');
-      if (!el.value.trim()) return;
-      state.shopping.unshift({ id: Date.now(), name: el.value.trim(), done: false });
-      saveState(); render();
-    }
-    function toggleShop(id) {
-      const s = state.shopping.find(x => x.id === id);
-      if (s) { s.done = !s.done; saveState(); render(); }
-    }
-
-    function viewCalculators() {
-      const c = state.calc;
-      const bmr = c.sex === 'f'
-        ? 10 * c.weight + 6.25 * c.height - 5 * c.age - 161
-        : 10 * c.weight + 6.25 * c.height - 5 * c.age + 5;
-      const tdee = Math.round(bmr * c.pal);
-      const bmi = (c.weight / ((c.height / 100) ** 2)).toFixed(1);
-      const whr = (c.waist / c.hip).toFixed(2);
-      return `
-        <div class="surface">
-          <p class="section-label">${t('Parametry', 'Inputs')}</p>
-          <select onchange="state.calc.sex=this.value;saveState();render();">
-            <option value="f" ${c.sex === 'f' ? 'selected' : ''}>${t('Kobieta', 'Female')}</option>
-            <option value="m" ${c.sex === 'm' ? 'selected' : ''}>${t('Mężczyzna', 'Male')}</option>
-          </select>
-          <div class="grid-2">
-            <input type="number" value="${c.age}" placeholder="${t('Wiek', 'Age')}" onchange="state.calc.age=+this.value||30;saveState();render();" />
-            <input type="number" step="0.05" value="${c.pal}" placeholder="PAL" onchange="state.calc.pal=+this.value||1.4;saveState();render();" />
-            <input type="number" value="${c.weight}" placeholder="${t('Waga (kg)', 'Weight (kg)')}" onchange="state.calc.weight=+this.value||65;saveState();render();" />
-            <input type="number" value="${c.height}" placeholder="${t('Wzrost (cm)', 'Height (cm)')}" onchange="state.calc.height=+this.value||168;saveState();render();" />
-            <input type="number" value="${c.waist}" placeholder="${t('Talia (cm)', 'Waist (cm)')}" onchange="state.calc.waist=+this.value||70;saveState();render();" />
-            <input type="number" value="${c.hip}" placeholder="${t('Biodra (cm)', 'Hip (cm)')}" onchange="state.calc.hip=+this.value||95;saveState();render();" />
-          </div>
-        </div>
-        <div class="surface">
-          <p class="section-label">${t('Wyniki', 'Results')}</p>
-          <div class="row"><span class="muted">PPM (BMR)</span><strong>${Math.round(bmr)} kcal</strong></div>
-          <div class="row"><span class="muted">CMP (TDEE)</span><strong>${tdee} kcal</strong></div>
-          <div class="row"><span class="muted">BMI</span><strong>${bmi}</strong></div>
-          <div class="row"><span class="muted">WHR</span><strong>${whr}</strong></div>
-          <div style="margin-top:14px">
-            <button class="btn ghost" onclick="navigate('diet')">← ${t('Wróć do Diety', 'Back to Diet')}</button>
-          </div>
-        </div>
-      `;
-    }
-
-    function viewMeditation() {
-      const mins = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
-      const secs = String(timerSeconds % 60).padStart(2, '0');
-      return `
-        <div class="surface">
-          <p class="section-label">${t('Oddech', 'Breathing')}</p>
-          <div class="timer-num">${mins}:${secs}</div>
-          <div class="grid-2">
-            <button class="btn" onclick="startTimer()">${t('Start', 'Start')}</button>
-            <button class="btn ghost" onclick="stopTimer()">${t('Pauza', 'Pause')}</button>
-          </div>
-        </div>
-        <div class="surface">
-          <p class="section-label">${t('Wdzięczność', 'Gratitude')}</p>
-          <div class="inline-form">
-            <input id="gratInput" placeholder="${t('Za co dziś dziękujesz?', 'What are you grateful for?')}" />
-            <button class="btn gold compact" onclick="addGratitude()">${t('Zapisz', 'Save')}</button>
-          </div>
-          ${state.gratitude.map(g => `<div class="row"><span>${g}</span></div>`).join('')}
-        </div>
-      `;
-    }
-
-    function startTimer() {
-      if (timerInterval) return;
-      timerInterval = setInterval(() => {
-        if (timerSeconds > 0) { timerSeconds--; render(); }
-        else stopTimer();
-      }, 1000);
-    }
-    function stopTimer() {
-      clearInterval(timerInterval);
-      timerInterval = null;
-      render();
-    }
-    function addGratitude() {
-      const el = document.getElementById('gratInput');
-      if (!el.value.trim()) return;
-      state.gratitude.unshift(el.value.trim());
-      saveState(); render();
-    }
-
-    function viewMore() {
-      return `
-        <div class="surface">
-          <button class="menu-link" onclick="navigate('habits')"><span>${t('Nawyki i rutyny', 'Habits & routines')}</span><span class="muted">→</span></button>
-          <button class="menu-link" onclick="navigate('movement')"><span>${t('Ruch i treningi', 'Movement & workouts')}</span><span class="muted">→</span></button>
-          <button class="menu-link" onclick="navigate('settings')"><span>${t('Ustawienia offline', 'Offline settings')}</span><span class="muted">→</span></button>
-        </div>
-      `;
-    }
-
-    function viewHabits() {
-      return `
-        <div class="surface">
-          <p class="section-label">${t('Codzienne nawyki', 'Daily habits')}</p>
-          ${state.habits.map(h => `
-            <div class="row" onclick="toggleHabit(${h.id})" style="cursor:pointer">
-              <div>
-                <div style="${h.done ? 'text-decoration:line-through;color:var(--muted)' : ''}">${h.name}</div>
-                <small class="muted">${h.streak} ${t('dni', 'days')}</small>
-              </div>
-              <span style="color:var(--forest)">${h.done ? '✓' : '○'}</span>
-            </div>
-          `).join('')}
-        </div>
-      `;
-    }
-
-    function toggleHabit(id) {
-      const h = state.habits.find(x => x.id === id);
-      if (!h) return;
-      h.done = !h.done;
-      h.streak += h.done ? 1 : -1;
-      saveState(); render();
-    }
-
-    function viewMovement() {
-      return `
-        <div class="surface">
-          <p class="section-label">${t('Planer ruchu', 'Movement planner')}</p>
-          ${state.workouts.map(w => `
-            <div class="row" onclick="toggleWorkout(${w.id})" style="cursor:pointer">
-              <span style="${w.done ? 'text-decoration:line-through;color:var(--muted)' : ''}">${w.title} · ${w.minutes} min</span>
-              <span style="color:var(--forest)">${w.done ? '✓' : '○'}</span>
-            </div>
-          `).join('')}
-        </div>
-      `;
-    }
-
-    function toggleWorkout(id) {
-      const w = state.workouts.find(x => x.id === id);
-      if (w) { w.done = !w.done; saveState(); render(); }
-    }
-
-    function viewSettings() {
-      return `
-        <div class="surface">
-          <p class="section-label">${t('Prywatność i offline', 'Privacy & offline')}</p>
-          <div class="row"><span class="muted">${t('Tryb cichy', 'Silent mode')}</span><span>${state.settings.silent ? 'ON' : 'OFF'}</span></div>
-          <div class="row"><span class="muted">${t('Nie przeszkadzać', 'Do not disturb')}</span><span>${state.settings.dnd ? 'ON' : 'OFF'}</span></div>
-          <div class="row"><span class="muted">${t('Szyfrowana kopia', 'Encrypted backup')}</span><span>${state.settings.encryptedBackup ? 'ON' : 'OFF'}</span></div>
-          <div style="margin-top:14px">
-            <button class="btn ghost" onclick="navigate('splash')">${t('Ekran startowy', 'Splash screen')}</button>
-          </div>
-        </div>
-      `;
-    }
-
-    render();
-  </script>
-</body>
-</html>
+              <option
