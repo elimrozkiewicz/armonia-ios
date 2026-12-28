@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Armonía" />
-  <link rel="apple-touch-icon" href="icon.jpg?v=5" />
+  <link rel="apple-touch-icon" href="icon.jpg?v=7" />
   <title>Armonía</title>
   <style>
     :root {
@@ -76,17 +76,17 @@
       display: none;
     }
     .category-drawer.open { display: block; }
-    .category-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
+    .category-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
     }
     .cat-btn {
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid rgba(214, 178, 99, 0.25);
       color: #f4f7f5;
       border-radius: 12px;
-      padding: 11px 12px;
+      padding: 11px 14px;
       text-align: left;
       font-size: 14px;
       cursor: pointer;
@@ -210,19 +210,20 @@
   </header>
 
   <div id="categoryDrawer" class="category-drawer">
-    <div class="category-grid">
-      <button class="cat-btn" data-screen="home" onclick="selectCategory('home')"><span>1. Start</span><span>›</span></button>
-      <button class="cat-btn" data-screen="finances" onclick="selectCategory('finances')"><span>2. Finanse</span><span>›</span></button>
-      <button class="cat-btn" data-screen="diet" onclick="selectCategory('diet')"><span>3. Dieta</span><span>›</span></button>
-      <button class="cat-btn" data-screen="meditation" onclick="selectCategory('meditation')"><span>4. Spokój</span><span>›</span></button>
-      <button class="cat-btn" data-screen="movement" onclick="selectCategory('movement')"><span>5. Ruch i nawyki</span><span>›</span></button>
+    <div class="category-list">
+      <button class="cat-btn" data-screen="home" onclick="selectCategory('home')"><span id="catHome">Start</span><span>›</span></button>
+      <button class="cat-btn" data-screen="finances" onclick="selectCategory('finances')"><span id="catFin">Finanse</span><span>›</span></button>
+      <button class="cat-btn" data-screen="meditation" onclick="selectCategory('meditation')"><span id="catMed">Medytacja</span><span>›</span></button>
+      <button class="cat-btn" data-screen="habits" onclick="selectCategory('habits')"><span id="catHabits">Nawyki i rutyny</span><span>›</span></button>
+      <button class="cat-btn" data-screen="diet" onclick="selectCategory('diet')"><span id="catDiet">Dieta</span><span>›</span></button>
+      <button class="cat-btn" data-screen="movement" onclick="selectCategory('movement')"><span id="catMove">Ruch</span><span>›</span></button>
     </div>
   </div>
 
   <main id="app"></main>
 
   <script>
-    const STORAGE_KEY = 'armonia_pwa_v2';
+    const STORAGE_KEY = 'armonia_pwa_v4';
     const defaultState = {
       lang: 'pl',
       screen: 'home',
@@ -252,351 +253,4 @@
       ],
       gratitude: ['Spokojny poranek', 'Rozmowa z bliską osobą'],
       habits: [
-        { id: 1, name: 'Szklanka wody po przebudzeniu', streak: 5, done: true },
-        { id: 2, name: '10 min rozciągania', streak: 3, done: false }
-      ],
-      workouts: [
-        { id: 1, title: 'Mobilność poranna', minutes: 10, done: false },
-        { id: 2, title: 'Spacer w tempie umiarkowanym', minutes: 30, done: true }
-      ],
-      calc: { sex: 'f', age: 34, weight: 65, height: 168, pal: 1.55, waist: 72, hip: 98 },
-      settings: { silent: true, dnd: true, encryptedBackup: true }
-    };
-
-    function cloneDefault() {
-      return JSON.parse(JSON.stringify(defaultState));
-    }
-
-    let state = loadState();
-    let timerInterval = null;
-    let timerSeconds = 240;
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return cloneDefault();
-        const parsed = JSON.parse(raw);
-        return {
-          ...cloneDefault(),
-          ...parsed,
-          events: { ...cloneDefault().events, ...(parsed.events || {}) },
-          calc: { ...cloneDefault().calc, ...(parsed.calc || {}) },
-          settings: { ...cloneDefault().settings, ...(parsed.settings || {}) }
-        };
-      } catch {
-        return cloneDefault();
-      }
-    }
-
-    function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
-    }
-    function t(pl, en) { return state.lang === 'pl' ? pl : en; }
-
-    function toggleDrawer() {
-      document.getElementById('categoryDrawer').classList.toggle('open');
-    }
-    function selectCategory(screen) {
-      document.getElementById('categoryDrawer').classList.remove('open');
-      openScreen(screen);
-    }
-    function openScreen(screen) {
-      state.screen = screen;
-      saveState();
-      render();
-    }
-
-    function getWeekDays() {
-      const namesPl = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb', 'Nd'];
-      const namesEn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-      const now = new Date();
-      const mondayOffset = (now.getDay() + 6) % 7;
-      const monday = new Date(now);
-      monday.setDate(now.getDate() - mondayOffset);
-      return Array.from({ length: 7 }, (_, i) => {
-        const d = new Date(monday);
-        d.setDate(monday.getDate() + i);
-        return { index: i, label: (state.lang === 'pl' ? namesPl : namesEn)[i], num: d.getDate() };
-      });
-    }
-
-    function render() {
-      const app = document.getElementById('app');
-      try {
-        document.querySelectorAll('.cat-btn').forEach(btn => {
-          btn.classList.toggle('active', btn.dataset.screen === state.screen);
-        });
-        if (state.screen === 'home') app.innerHTML = viewHome();
-        else if (state.screen === 'finances') app.innerHTML = viewFinances();
-        else if (state.screen === 'diet') app.innerHTML = viewDiet();
-        else if (state.screen === 'calculators') app.innerHTML = viewCalculators();
-        else if (state.screen === 'meditation') app.innerHTML = viewMeditation();
-        else if (state.screen === 'movement') app.innerHTML = viewMovement();
-        else if (state.screen === 'settings') app.innerHTML = viewSettings();
-        else app.innerHTML = viewHome();
-      } catch (err) {
-        app.innerHTML = `<div class="surface"><p class="section-label">Błąd renderowania</p><p class="muted">${err.message || err}</p></div>`;
-      }
-    }
-
-    function viewHome() {
-      const days = getWeekDays();
-      const sel = Number.isInteger(state.selectedDay) ? state.selectedDay : 0;
-      const dayEvents = Array.isArray(state.events[sel]) ? state.events[sel] : [];
-      const income = state.entries.filter(e => e.type === 'income').reduce((a, b) => a + b.amount, 0);
-      const expense = state.entries.filter(e => e.type === 'expense').reduce((a, b) => a + b.amount, 0);
-
-      return `
-        <div class="surface">
-          <div class="section-head">
-            <p class="section-label">${t('Kalendarz tygodnia', 'Weekly calendar')}</p>
-            <span class="muted">${days[sel].label} ${days[sel].num}</span>
-          </div>
-          <div class="week-strip">
-            ${days.map(d => `
-              <button class="day-pill ${d.index === sel ? 'selected' : ''}" onclick="state.selectedDay=${d.index};saveState();render();">
-                <small>${d.label}</small>
-                <strong>${d.num}</strong>
-                ${(state.events[d.index] && state.events[d.index].length) ? '<span class="day-dot"></span>' : '<span style="display:block;height:9px"></span>'}
-              </button>
-            `).join('')}
-          </div>
-          <div class="inline-form">
-            <input id="eventInput" placeholder="${t('Dodaj wydarzenie na ten dzień...', 'Add event for this day...')}" />
-            <button class="btn gold compact" onclick="addEvent()">${t('Dodaj', 'Add')}</button>
-          </div>
-          ${dayEvents.length
-            ? dayEvents.map((ev, i) => `
-                <div class="row">
-                  <span>${ev}</span>
-                  <button class="btn ghost compact" onclick="removeEvent(${i})">×</button>
-                </div>
-              `).join('')
-            : `<p class="muted">${t('Brak zaplanowanych wydarzeń.', 'No events scheduled.')}</p>`}
-        </div>
-
-        <div class="grid-2">
-          <div class="surface">
-            <p class="section-label">${t('Woda', 'Water')}</p>
-            <div class="metric-val">${state.waterCups} / 8</div>
-            <button class="btn ghost compact" onclick="state.waterCups=Math.min(16,state.waterCups+1);saveState();render();">+1</button>
-          </div>
-          <div class="surface">
-            <p class="section-label">${t('Saldo', 'Balance')}</p>
-            <div class="metric-val">${income - expense} zł</div>
-            <button class="btn ghost compact" onclick="openScreen('finances')">${t('Finanse', 'Finances')}</button>
-          </div>
-        </div>
-
-        <div class="surface">
-          <div class="row" style="padding:0">
-            <div>
-              <p class="section-label" style="margin-bottom:3px">${t('Dieta i kalkulatory', 'Diet & calculators')}</p>
-              <p class="muted">PPM, PAL, CMP, BMI, WHR</p>
-            </div>
-            <button class="btn gold compact" onclick="openScreen('calculators')">${t('Otwórz', 'Open')}</button>
-          </div>
-        </div>
-      `;
-    }
-
-    function addEvent() {
-      const el = document.getElementById('eventInput');
-      if (!el || !el.value.trim()) return;
-      const day = state.selectedDay || 0;
-      state.events[day] = state.events[day] || [];
-      state.events[day].unshift(el.value.trim());
-      saveState();
-      render();
-    }
-    function removeEvent(idx) {
-      const day = state.selectedDay || 0;
-      state.events[day].splice(idx, 1);
-      saveState();
-      render();
-    }
-
-    function viewFinances() {
-      const income = state.entries.filter(e => e.type === 'income').reduce((a, b) => a + b.amount, 0);
-      const expense = state.entries.filter(e => e.type === 'expense').reduce((a, b) => a + b.amount, 0);
-      return `
-        <div class="surface">
-          <p class="section-label">${t('Saldo', 'Balance')}</p>
-          <div class="metric-val">${income - expense} zł</div>
-          <p class="muted">+${income} zł · -${expense} zł</p>
-        </div>
-        <div class="surface">
-          <div class="inline-form">
-            <input id="finTitle" placeholder="${t('Tytuł', 'Title')}" />
-            <input id="finAmount" type="number" placeholder="${t('Kwota', 'Amount')}" />
-            <select id="finType">
-              <option value="expense">${t('Wydatek', 'Expense')}</option>
-              <option value="income">${t('Przychód', 'Income')}</option>
-            </select>
-          </div>
-          <button class="btn" onclick="addEntry()">${t('Dodaj wpis', 'Add entry')}</button>
-        </div>
-        <div class="surface">
-          ${state.entries.map(e => `
-            <div class="row">
-              <span>${e.title}</span>
-              <strong>${e.type === 'income' ? '+' : '-'}${e.amount} zł</strong>
-            </div>
-          `).join('')}
-        </div>
-      `;
-    }
-    function addEntry() {
-      const title = document.getElementById('finTitle').value.trim();
-      const amount = Number(document.getElementById('finAmount').value);
-      const type = document.getElementById('finType').value;
-      if (!title || !amount) return;
-      state.entries.unshift({ id: Date.now(), title, amount, type });
-      saveState(); render();
-    }
-
-    function viewDiet() {
-      return `
-        <div class="surface">
-          <button class="btn gold" onclick="openScreen('calculators')">${t('Kalkulatory PPM / CMP / BMI / WHR', 'Calculators')}</button>
-        </div>
-        <div class="surface">
-          <p class="section-label">${t('Posiłki', 'Meals')}</p>
-          <div class="inline-form">
-            <input id="mealInput" placeholder="${t('Nowy posiłek...', 'New meal...')}" />
-            <button class="btn compact" onclick="addMeal()">${t('Dodaj', 'Add')}</button>
-          </div>
-          ${state.meals.map(m => `
-            <div class="row" onclick="toggleMeal(${m.id})" style="cursor:pointer">
-              <span style="${m.done ? 'text-decoration:line-through;color:var(--muted)' : ''}">${m.name}</span>
-              <span>${m.done ? '✓' : '○'}</span>
-            </div>
-          `).join('')}
-        </div>
-      `;
-    }
-    function addMeal() {
-      const el = document.getElementById('mealInput');
-      if (!el.value.trim()) return;
-      state.meals.unshift({ id: Date.now(), name: el.value.trim(), done: false });
-      saveState(); render();
-    }
-    function toggleMeal(id) {
-      const m = state.meals.find(x => x.id === id);
-      if (m) { m.done = !m.done; saveState(); render(); }
-    }
-
-    function viewCalculators() {
-      const c = state.calc;
-      const bmr = c.sex === 'f'
-        ? 10 * c.weight + 6.25 * c.height - 5 * c.age - 161
-        : 10 * c.weight + 6.25 * c.height - 5 * c.age + 5;
-      const tdee = Math.round(bmr * c.pal);
-      const bmi = (c.weight / ((c.height / 100) ** 2)).toFixed(1);
-      const whr = (c.waist / c.hip).toFixed(2);
-      return `
-        <div class="surface">
-          <p class="section-label">${t('Kalkulatory', 'Calculators')}</p>
-          <select onchange="state.calc.sex=this.value;saveState();render();">
-            <option value="f" ${c.sex === 'f' ? 'selected' : ''}>${t('Kobieta', 'Female')}</option>
-            <option value="m" ${c.sex === 'm' ? 'selected' : ''}>${t('Mężczyzna', 'Male')}</option>
-          </select>
-          <div class="grid-2">
-            <input type="number" value="${c.age}" onchange="state.calc.age=+this.value||30;saveState();render();" />
-            <input type="number" step="0.05" value="${c.pal}" onchange="state.calc.pal=+this.value||1.4;saveState();render();" />
-            <input type="number" value="${c.weight}" onchange="state.calc.weight=+this.value||65;saveState();render();" />
-            <input type="number" value="${c.height}" onchange="state.calc.height=+this.value||168;saveState();render();" />
-            <input type="number" value="${c.waist}" onchange="state.calc.waist=+this.value||70;saveState();render();" />
-            <input type="number" value="${c.hip}" onchange="state.calc.hip=+this.value||95;saveState();render();" />
-          </div>
-          <div class="row"><span>PPM</span><strong>${Math.round(bmr)} kcal</strong></div>
-          <div class="row"><span>CMP</span><strong>${tdee} kcal</strong></div>
-          <div class="row"><span>BMI</span><strong>${bmi}</strong></div>
-          <div class="row"><span>WHR</span><strong>${whr}</strong></div>
-          <div style="margin-top:12px">
-            <button class="btn ghost" onclick="openScreen('diet')">← ${t('Wróć do Diety', 'Back to Diet')}</button>
-          </div>
-        </div>
-      `;
-    }
-
-    function viewMeditation() {
-      const mins = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
-      const secs = String(timerSeconds % 60).padStart(2, '0');
-      return `
-        <div class="surface">
-          <p class="section-label">${t('Oddech', 'Breathing')}</p>
-          <div class="timer-num">${mins}:${secs}</div>
-          <div class="grid-2">
-            <button class="btn" onclick="startTimer()">${t('Start', 'Start')}</button>
-            <button class="btn ghost" onclick="stopTimer()">${t('Pauza', 'Pause')}</button>
-          </div>
-        </div>
-        <div class="surface">
-          <p class="section-label">${t('Wdzięczność', 'Gratitude')}</p>
-          ${state.gratitude.map(g => `<div class="row"><span>${g}</span></div>`).join('')}
-        </div>
-      `;
-    }
-    function startTimer() {
-      if (timerInterval) return;
-      timerInterval = setInterval(() => {
-        if (timerSeconds > 0) { timerSeconds--; render(); }
-        else stopTimer();
-      }, 1000);
-    }
-    function stopTimer() { clearInterval(timerInterval); timerInterval = null; render(); }
-
-    function viewMovement() {
-      return `
-        <div class="surface">
-          <p class="section-label">${t('Ruch', 'Movement')}</p>
-          ${state.workouts.map(w => `
-            <div class="row" onclick="toggleWorkout(${w.id})" style="cursor:pointer">
-              <span style="${w.done ? 'text-decoration:line-through;color:var(--muted)' : ''}">${w.title} · ${w.minutes} min</span>
-              <span>${w.done ? '✓' : '○'}</span>
-            </div>
-          `).join('')}
-        </div>
-        <div class="surface">
-          <p class="section-label">${t('Nawyki', 'Habits')}</p>
-          ${state.habits.map(h => `
-            <div class="row" onclick="toggleHabit(${h.id})" style="cursor:pointer">
-              <span>${h.name}</span>
-              <strong>${h.streak} d</strong>
-            </div>
-          `).join('')}
-        </div>
-      `;
-    }
-    function toggleWorkout(id) {
-      const w = state.workouts.find(x => x.id === id);
-      if (w) { w.done = !w.done; saveState(); render(); }
-    }
-    function toggleHabit(id) {
-      const h = state.habits.find(x => x.id === id);
-      if (!h) return;
-      h.done = !h.done; h.streak += h.done ? 1 : -1; saveState(); render();
-    }
-
-    function viewSettings() {
-      return `
-        <div class="surface">
-          <p class="section-label">${t('Ustawienia', 'Settings')}</p>
-          <div class="row">
-            <span>${t('Język', 'Language')}</span>
-            <button class="btn ghost compact" onclick="state.lang=state.lang==='pl'?'en':'pl';saveState();render();">${state.lang.toUpperCase()}</button>
-          </div>
-          <div class="row"><span>${t('Tryb offline', 'Offline mode')}</span><strong>ON</strong></div>
-          <div class="row"><span>${t('Szyfrowana kopia', 'Encrypted backup')}</span><strong>${state.settings.encryptedBackup ? 'ON' : 'OFF'}</strong></div>
-          <div style="margin-top:12px">
-            <button class="btn" onclick="openScreen('home')">← ${t('Wróć na Start', 'Back to Home')}</button>
-          </div>
-        </div>
-      `;
-    }
-
-    render();
-  </script>
-</body>
-</html>
+        { id: 1, name: 'Szklanka
