@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Armonía" />
-  <link rel="apple-touch-icon" href="icon.jpg?v=17" />
+  <link rel="apple-touch-icon" href="icon.jpg?v=18" />
   <title>Armonía</title>
   <style>
     :root {
@@ -292,7 +292,7 @@
       }
     });
 
-    var STORAGE_KEY = 'armonia_pwa_v14';
+    var STORAGE_KEY = 'armonia_pwa_v15';
     var QUOTES = [
       '„Spokój zaczyna się tam, gdzie przestajesz spieszyć się z samym sobą.”',
       '„Małe kroki powtarzane codziennie budują trwałą równowagę.”',
@@ -316,6 +316,7 @@
       finMonth: currentMonthKey(),
       goals: [],
       entries: [],
+      recurringPayments: [],
       meals: [
         { id: 1, name: 'Owsianka z jagodami', done: true },
         { id: 2, name: 'Sałatka z łososiem', done: false }
@@ -334,7 +335,7 @@
     };
 
     try {
-      var saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('armonia_pwa_v13') || localStorage.getItem('armonia_pwa_v12') || localStorage.getItem('armonia_pwa_v11');
+      var saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('armonia_pwa_v14') || localStorage.getItem('armonia_pwa_v13') || localStorage.getItem('armonia_pwa_v12') || localStorage.getItem('armonia_pwa_v11');
       if (saved) {
         var parsed = JSON.parse(saved);
         if (parsed && typeof parsed === 'object') {
@@ -354,6 +355,9 @@
             } else {
               state.goals = [];
             }
+          }
+          if (!Array.isArray(state.recurringPayments)) {
+            state.recurringPayments = [];
           }
         }
       }
@@ -520,6 +524,18 @@
       return out;
     }
 
+    function getActiveRecurringForMonth(monthKey) {
+      var m = monthKey || currentMonthKey();
+      var list = Array.isArray(state.recurringPayments) ? state.recurringPayments : [];
+      var out = [];
+      for (var i = 0; i < list.length; i++) {
+        var p = list[i];
+        var start = p.startMonth || currentMonthKey();
+        if (start <= m) out.push(p);
+      }
+      return out;
+    }
+
     function sumMonth(list, type) {
       var total = 0;
       for (var i = 0; i < list.length; i++) {
@@ -531,8 +547,9 @@
     function viewFinances() {
       var month = state.finMonth || currentMonthKey();
       var list = getMonthEntries();
-      var inc = sumMonth(list, 'income');
-      var exp = sumMonth(list, 'expense');
+      var recurringActive = getActiveRecurringForMonth(month);
+      var inc = sumMonth(list, 'income') + sumMonth(recurringActive, 'income');
+      var exp = sumMonth(list, 'expense') + sumMonth(recurringActive, 'expense');
       var bal = inc - exp;
 
       var goals = Array.isArray(state.goals) ? state.goals : [];
@@ -570,6 +587,22 @@
         catOpts += '<option value="' + FIN_CATEGORIES[c] + '">' + FIN_CATEGORIES[c] + '</option>';
       }
 
+      var recRows = '';
+      if (recurringActive.length) {
+        for (var r = 0; r < recurringActive.length; r++) {
+          var p = recurringActive[r];
+          var pSign = p.type === 'income' ? '+' : '-';
+          var pColor = p.type === 'income' ? 'var(--forest)' : 'var(--ink)';
+          recRows += '<div class="row">' +
+            '<div><strong>' + p.title + '</strong><span class="chip-tag">' + (p.category || 'Inne') + '</span>' +
+            '<span class="muted" style="display:block;font-size:11px">' + t('od ', 'from ') + (p.startMonth || month) + '</span></div>' +
+            '<div class="row-right"><strong style="color:' + pColor + '">' + pSign + Number(p.amount) + ' zł</strong>' +
+            '<button type="button" class="btn ghost sm" onclick="deleteRecurring(' + p.id + ')">×</button></div></div>';
+        }
+      } else {
+        recRows = '<p class="muted">' + t('Brak płatności comiesięcznych aktywnych w tym miesiącu.', 'No recurring payments active in this month.') + '</p>';
+      }
+
       var rows = '';
       if (list.length) {
         for (var i = 0; i < list.length; i++) {
@@ -594,7 +627,7 @@
         '<div class="grid3" style="margin-top:10px">' +
         '<div class="mini-stat"><span class="muted">' + t('Przychody', 'Income') + '</span><strong>+' + inc + ' zł</strong></div>' +
         '<div class="mini-stat"><span class="muted">' + t('Wydatki', 'Expenses') + '</span><strong>-' + exp + ' zł</strong></div>' +
-        '<div class="mini-stat"><span class="muted">' + t('Wpisów', 'Entries') + '</span><strong>' + list.length + '</strong></div>' +
+        '<div class="mini-stat"><span class="muted">' + t('Wpisów', 'Entries') + '</span><strong>' + (list.length + recurringActive.length) + '</strong></div>' +
         '</div></div>' +
 
         '<div class="card">' +
@@ -608,6 +641,21 @@
         '<select id="fCat">' + catOpts + '</select>' +
         '</div>' +
         '<button type="button" class="btn" onclick="addEntry()">' + t('Dodaj wpis', 'Add entry') + '</button>' +
+        '</div>' +
+
+        '<div class="card">' +
+        '<p class="label">' + t('Płatności comiesięczne', 'Monthly recurring payments') + '</p>' +
+        '<div class="form-row">' +
+        '<input id="rTitle" placeholder="' + t('Nazwa (np. Czynsz)', 'Name (e.g. Rent)') + '" />' +
+        '<input id="rAmt" type="number" min="0" step="0.01" placeholder="' + t('Kwota', 'Amount') + '" />' +
+        '</div>' +
+        '<div class="form-row">' +
+        '<select id="rType"><option value="expense">' + t('Wydatek', 'Expense') + '</option><option value="income">' + t('Przychód', 'Income') + '</option></select>' +
+        '<select id="rCat">' + catOpts + '</select>' +
+        '<input id="rStart" type="month" value="' + month + '" style="max-width:155px" />' +
+        '</div>' +
+        '<button type="button" class="btn gold" onclick="addRecurring()">' + t('Dodaj płatność comiesięczną', 'Add recurring payment') + '</button>' +
+        '<div style="margin-top:10px">' + recRows + '</div>' +
         '</div>' +
 
         '<div class="card">' +
@@ -648,6 +696,38 @@
         if (state.entries[i].id !== id) next.push(state.entries[i]);
       }
       state.entries = next;
+      save(); render();
+    }
+
+    function addRecurring() {
+      var titleEl = document.getElementById('rTitle');
+      var amtEl = document.getElementById('rAmt');
+      var typeEl = document.getElementById('rType');
+      var catEl = document.getElementById('rCat');
+      var startEl = document.getElementById('rStart');
+      if (!titleEl || !amtEl) return;
+      var title = titleEl.value.trim();
+      var amount = Number(amtEl.value);
+      if (!title || !amount || amount <= 0) return;
+      var startMonth = (startEl && startEl.value) ? startEl.value : (state.finMonth || currentMonthKey());
+      if (!Array.isArray(state.recurringPayments)) state.recurringPayments = [];
+      state.recurringPayments.unshift({
+        id: Date.now(),
+        title: title,
+        amount: amount,
+        type: typeEl ? typeEl.value : 'expense',
+        category: catEl ? catEl.value : 'Inne',
+        startMonth: startMonth
+      });
+      save(); render();
+    }
+
+    function deleteRecurring(id) {
+      var next = [];
+      for (var i = 0; i < state.recurringPayments.length; i++) {
+        if (state.recurringPayments[i].id !== id) next.push(state.recurringPayments[i]);
+      }
+      state.recurringPayments = next;
       save(); render();
     }
 
