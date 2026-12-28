@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 @main
 struct ArmoniaApp: App {
@@ -37,11 +38,11 @@ enum AppLanguage: String, CaseIterable {
 }
 
 enum ArmoniaPalette {
-    static let forestDark = Color(red: 0.07, green: 0.22, blue: 0.18)   // butelkowa zieleń
-    static let sageBg     = Color(red: 0.86, green: 0.91, blue: 0.87)   // szałwia
+    static let forestDark = Color(red: 0.07, green: 0.22, blue: 0.18)
+    static let sageBg     = Color(red: 0.86, green: 0.91, blue: 0.87)
     static let cardBg     = Color(red: 0.96, green: 0.98, blue: 0.97)
-    static let skyBlue    = Color(red: 0.36, green: 0.62, blue: 0.78)   // błękit
-    static let gold       = Color(red: 0.82, green: 0.65, blue: 0.28)   // złoty akcent
+    static let skyBlue    = Color(red: 0.36, green: 0.62, blue: 0.78)
+    static let gold       = Color(red: 0.82, green: 0.65, blue: 0.28)
     static let ink        = Color(red: 0.09, green: 0.16, blue: 0.14)
 }
 
@@ -92,22 +93,13 @@ struct HomeView: View {
     @AppStorage("stepCount") private var stepCount = 0
     @AppStorage("quoteFavorite") private var quoteFavorite = false
 
-    @State private var showMenu = false
     @State private var showSettings = false
-    @State private var selectedCategory: String? = nil
+    @State private var activeCategory: ArmoniaCategory? = nil
     @State private var selectedDayOffset = 0
     @State private var newEntryText = ""
     @State private var entries: [WeekEntry] = [
         WeekEntry(dayOffset: 0, title: "Poranna rutyna", category: "Nawyki", done: false),
         WeekEntry(dayOffset: 0, title: "Wieczorna wdzięczność", category: "Medytacja", done: false)
-    ]
-
-    private let categories = [
-        ("Finanse", "Finances"),
-        ("Medytacja", "Meditation"),
-        ("Nawyki i rutyny", "Habits & Routines"),
-        ("Dieta", "Diet"),
-        ("Ruch", "Movement")
     ]
 
     private var quoteText: String {
@@ -123,7 +115,7 @@ struct HomeView: View {
 
                 ScrollView {
                     VStack(spacing: 14) {
-                        // Szeroki kafelek: cytat motywacyjny
+                        // Szeroki kafelek: cytat dnia
                         VStack(alignment: .leading, spacing: 10) {
                             HStack {
                                 Text(language == .pl ? "Cytat dnia" : "Quote of the day")
@@ -146,7 +138,7 @@ struct HomeView: View {
                         .background(ArmoniaPalette.cardBg)
                         .clipShape(RoundedRectangle(cornerRadius: 16))
 
-                        // Dwa kafelki obok siebie: woda (lewo) i kroki (prawo)
+                        // Dwa kafelki: woda i kroki
                         HStack(spacing: 12) {
                             metricCard(
                                 title: language == .pl ? "Woda" : "Water",
@@ -166,7 +158,29 @@ struct HomeView: View {
                             )
                         }
 
-                        // Edytowalny kalendarz na najbliższy tydzień
+                        // Szybki skrót do kalkulatorów diety
+                        NavigationLink {
+                            DietCalculatorsView(language: language)
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(language == .pl ? "Kalkulatory diety" : "Diet calculators")
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(ArmoniaPalette.forestDark)
+                                    Text("PPM · PAL · CMP · BMI · WHR")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .foregroundStyle(ArmoniaPalette.gold)
+                            }
+                            .padding(14)
+                            .background(ArmoniaPalette.cardBg)
+                            .clipShape(RoundedRectangle(cornerRadius: 16))
+                        }
+
+                        // Kalendarz na najbliższy tydzień
                         VStack(alignment: .leading, spacing: 12) {
                             Text(language == .pl ? "Kalendarz — najbliższy tydzień" : "Calendar — next 7 days")
                                 .font(.headline)
@@ -211,7 +225,8 @@ struct HomeView: View {
                                 Button(language == .pl ? "Dodaj" : "Add") {
                                     let trimmed = newEntryText.trimmingCharacters(in: .whitespacesAndNewlines)
                                     guard !trimmed.isEmpty else { return }
-                                    entries.append(WeekEntry(dayOffset: selectedDayOffset, title: trimmed, category: selectedCategory ?? "Ogólne", done: false))
+                                    let catName = activeCategory?.title(language: language) ?? (language == .pl ? "Ogólne" : "General")
+                                    entries.append(WeekEntry(dayOffset: selectedDayOffset, title: trimmed, category: catName, done: false))
                                     newEntryText = ""
                                 }
                                 .buttonStyle(.borderedProminent)
@@ -255,15 +270,18 @@ struct HomeView: View {
                     .padding(16)
                 }
             }
+            .navigationDestination(item: $activeCategory) { category in
+                CategoryDetailView(category: category, language: language)
+            }
             .toolbarBackground(ArmoniaPalette.forestDark, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Menu {
-                        ForEach(categories, id: \.0) { pl, en in
-                            Button(language == .pl ? pl : en) {
-                                selectedCategory = language == .pl ? pl : en
+                        ForEach(ArmoniaCategory.allCases) { category in
+                            Button(category.title(language: language)) {
+                                activeCategory = category
                             }
                         }
                     } label: {
@@ -271,7 +289,7 @@ struct HomeView: View {
                     }
                 }
                 ToolbarItem(placement: .principal) {
-                    Text(selectedCategory ?? "Armonía")
+                    Text("Armonía")
                         .font(.headline.weight(.semibold))
                         .foregroundStyle(ArmoniaPalette.gold)
                 }
@@ -291,7 +309,13 @@ struct HomeView: View {
                 }
             }
             .sheet(isPresented: $showSettings) {
-                SettingsPlaceholderView(language: language)
+                SettingsView(
+                    language: language,
+                    waterGlasses: $waterGlasses,
+                    stepCount: $stepCount,
+                    quoteFavorite: $quoteFavorite,
+                    entries: $entries
+                )
             }
         }
     }
@@ -326,10 +350,21 @@ struct HomeView: View {
     }
 }
 
-struct SettingsPlaceholderView: View {
+struct SettingsView: View {
     let language: AppLanguage
+    @Binding var waterGlasses: Int
+    @Binding var stepCount: Int
+    @Binding var quoteFavorite: Bool
+    @Binding var entries: [WeekEntry]
+
     @AppStorage("silentMode") private var silentMode = false
     @AppStorage("dndEnabled") private var dndEnabled = true
+    @AppStorage("dndStartHour") private var dndStartHour = 22
+    @AppStorage("dndEndHour") private var dndEndHour = 7
+
+    @State private var backupPassword = ""
+    @State private var backupBlob = ""
+    @State private var statusMessage = ""
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -338,10 +373,90 @@ struct SettingsPlaceholderView: View {
                 Section(language == .pl ? "Powiadomienia" : "Notifications") {
                     Toggle(language == .pl ? "Tryb cichy (wyłącza wszystkie)" : "Silent mode (disables all)", isOn: $silentMode)
                     Toggle(language == .pl ? "Nie przeszkadzać (bez dźwięku)" : "Do Not Disturb (silent delivery)", isOn: $dndEnabled)
+
+                    Stepper(
+                        language == .pl ? "Cisza nocna od: \(dndStartHour):00" : "DND from: \(dndStartHour):00",
+                        value: $dndStartHour,
+                        in: 0...23
+                    )
+                    Stepper(
+                        language == .pl ? "Cisza nocna do: \(dndEndHour):00" : "DND until: \(dndEndHour):00",
+                        value: $dndEndHour,
+                        in: 0...23
+                    )
+
+                    Button(language == .pl ? "Zastosuj harmonogram" : "Apply schedule") {
+                        Task {
+                            _ = await NotificationManager.requestPermission()
+                            NotificationManager.scheduleReminder(
+                                id: "armonia.daily",
+                                title: "Armonía",
+                                body: language == .pl ? "Chwila na wodę i oddech." : "Time for water and a calm breath.",
+                                hour: 9,
+                                minute: 0,
+                                silentMode: silentMode,
+                                dndEnabled: dndEnabled,
+                                dndStartHour: dndStartHour,
+                                dndEndHour: dndEndHour
+                            )
+                            statusMessage = silentMode
+                                ? (language == .pl ? "Tryb cichy: wyłączono wszystkie powiadomienia." : "Silent mode: all notifications disabled.")
+                                : (language == .pl ? "Zapisano przypomnienie." : "Reminder saved.")
+                        }
+                    }
                 }
-                Section(language == .pl ? "Kopia zapasowa" : "Backup") {
-                    Text(language == .pl ? "Szyfrowany eksport hasłem (AES-GCM) dodamy w kolejnym kroku." : "Password-encrypted export (AES-GCM) coming next.")
-                        .foregroundStyle(.secondary)
+
+                Section(language == .pl ? "Kopia zapasowa (hasło)" : "Encrypted backup (password)") {
+                    SecureField(language == .pl ? "Hasło kopii zapasowej" : "Backup password", text: $backupPassword)
+
+                    HStack {
+                        Button(language == .pl ? "Szyfruj" : "Encrypt") {
+                            do {
+                                let payload = ArmoniaBackupPayload(
+                                    createdAt: Date(),
+                                    language: language.rawValue,
+                                    waterGlasses: waterGlasses,
+                                    stepCount: stepCount,
+                                    quoteFavorite: quoteFavorite,
+                                    notes: entries.map(\.title)
+                                )
+                                let data = try BackupService.encrypt(payload: payload, password: backupPassword)
+                                backupBlob = String(decoding: data, as: UTF8.self)
+                                statusMessage = language == .pl ? "Utworzono zaszyfrowaną kopię." : "Encrypted backup created."
+                            } catch {
+                                statusMessage = error.localizedDescription
+                            }
+                        }
+
+                        Spacer()
+
+                        Button(language == .pl ? "Odszyfruj" : "Decrypt") {
+                            do {
+                                guard let data = backupBlob.data(using: .utf8) else { return }
+                                let payload = try BackupService.decrypt(data: data, password: backupPassword)
+                                waterGlasses = payload.waterGlasses
+                                stepCount = payload.stepCount
+                                quoteFavorite = payload.quoteFavorite
+                                statusMessage = language == .pl ? "Przywrócono dane z kopii." : "Backup restored."
+                            } catch {
+                                statusMessage = error.localizedDescription
+                            }
+                        }
+                    }
+
+                    if !backupBlob.isEmpty {
+                        TextEditor(text: $backupBlob)
+                            .frame(height: 90)
+                            .font(.caption2)
+                    }
+                }
+
+                if !statusMessage.isEmpty {
+                    Section {
+                        Text(statusMessage)
+                            .font(.footnote)
+                            .foregroundStyle(ArmoniaPalette.forestDark)
+                    }
                 }
             }
             .navigationTitle(language == .pl ? "Ustawienia" : "Settings")
