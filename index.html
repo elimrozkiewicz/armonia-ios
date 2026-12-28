@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Armonía" />
-  <link rel="apple-touch-icon" href="icon.jpg?v=24" />
+  <link rel="apple-touch-icon" href="icon.jpg?v=25" />
   <title>Armonía</title>
   <style>
     :root {
@@ -338,6 +338,70 @@
       background: var(--forest);
       color: var(--gold);
     }
+    .ex-list {
+      margin: 8px 0 10px;
+      padding-left: 4px;
+    }
+    .ex-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 0;
+      font-size: 13px;
+      border-bottom: 1px dashed var(--line);
+      gap: 8px;
+    }
+    .ex-row:last-child { border-bottom: 0; }
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+      text-align: center;
+    }
+    .cal-dow {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      padding-bottom: 4px;
+    }
+    .cal-day {
+      min-height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 4px 2px;
+    }
+    .cal-day.empty {
+      border-color: transparent;
+      background: transparent;
+      cursor: default;
+    }
+    .cal-day.has-workout {
+      background: #e6efe9;
+      border-color: var(--forest);
+      color: var(--forest);
+    }
+    .cal-day.selected {
+      background: var(--forest);
+      border-color: var(--forest);
+      color: var(--gold);
+    }
+    .cal-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--gold-deep);
+    }
+    .cal-day.selected .cal-dot { background: var(--gold); }
   </style>
 </head>
 <body>
@@ -370,7 +434,7 @@
       }
     });
 
-    var STORAGE_KEY = 'armonia_pwa_v21';
+    var STORAGE_KEY = 'armonia_pwa_v22';
     var QUOTES = [
       '„Spokój zaczyna się tam, gdzie przestajesz spieszyć się z samym sobą.”',
       '„Małe kroki powtarzane codziennie budują trwałą równowagę.”',
@@ -422,6 +486,15 @@
       return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
     }
 
+    function shiftMonthKey(monthKey, delta) {
+      var parts = String(monthKey || currentMonthKey()).split('-');
+      var y = parseInt(parts[0], 10);
+      var m = parseInt(parts[1], 10);
+      if (!y || !m) return currentMonthKey();
+      var d = new Date(y, m - 1 + delta, 1);
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    }
+
     function todayDateLabel() {
       var d = new Date();
       return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -441,12 +514,7 @@
     }
 
     function prevMonthKey(monthKey) {
-      var parts = String(monthKey || currentMonthKey()).split('-');
-      var y = parseInt(parts[0], 10);
-      var m = parseInt(parts[1], 10);
-      if (!y || !m) return currentMonthKey();
-      var d = new Date(y, m - 2, 1);
-      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+      return shiftMonthKey(monthKey, -1);
     }
 
     function countPlanMeals(plan) {
@@ -510,14 +578,26 @@
       shoppingList: [],
       calorieLog: [],
       calorieLogDate: todayDateLabel(),
-      meals: [
-        { id: 1, name: 'Owsianka z jagodami', done: true },
-        { id: 2, name: 'Sałatka z łososiem', done: false }
-      ],
       workouts: [
-        { id: 1, title: 'Mobilność poranna', minutes: 10, done: false },
-        { id: 2, title: 'Spacer', minutes: 30, done: true }
+        {
+          id: 1,
+          title: 'Mobilność poranna',
+          minutes: 10,
+          exercises: [
+            { id: 101, name: 'Krążenia barków', detail: '2 × 12' },
+            { id: 102, name: 'Koci grzbiet', detail: '2 × 10' }
+          ]
+        },
+        {
+          id: 2,
+          title: 'Spacer',
+          minutes: 30,
+          exercises: []
+        }
       ],
+      workoutHistory: [],
+      moveMonth: currentMonthKey(),
+      selectedMoveDate: todayDateLabel(),
       calc: { sex: 'f', age: 34, weight: 65, height: 168, pal: 1.55, waist: 72, hip: 98 }
     };
 
@@ -527,6 +607,7 @@
 
     try {
       var saved = localStorage.getItem(STORAGE_KEY)
+        || localStorage.getItem('armonia_pwa_v21')
         || localStorage.getItem('armonia_pwa_v20')
         || localStorage.getItem('armonia_pwa_v19')
         || localStorage.getItem('armonia_pwa_v18')
@@ -573,6 +654,13 @@
           if (!Array.isArray(state.mealPlanHistory)) state.mealPlanHistory = [];
           if (!Array.isArray(state.shoppingList)) state.shoppingList = [];
           if (!Array.isArray(state.calorieLog)) state.calorieLog = [];
+          if (!Array.isArray(state.workouts)) state.workouts = [];
+          for (var wi = 0; wi < state.workouts.length; wi++) {
+            if (!Array.isArray(state.workouts[wi].exercises)) state.workouts[wi].exercises = [];
+          }
+          if (!Array.isArray(state.workoutHistory)) state.workoutHistory = [];
+          if (!state.moveMonth) state.moveMonth = currentMonthKey();
+          if (!state.selectedMoveDate) state.selectedMoveDate = todayDateLabel();
           if (!BREATH_METHODS[state.breathMethod]) state.breathMethod = '446';
           state.breathRunning = false;
         }
@@ -1901,15 +1989,252 @@
         '<div style="margin-top:12px"><button type="button" class="btn ghost" onclick="go(\'diet\')">← ' + t('Wróć do Diety', 'Back to Diet') + '</button></div></div>';
     }
 
-    function viewMovement() {
-      var rows = '';
-      for (var i = 0; i < state.workouts.length; i++) {
-        var w = state.workouts[i];
-        rows += '<div class="row" onclick="toggleWorkout(' + i + ')" style="cursor:pointer"><span>' + w.title + ' · ' + w.minutes + ' min</span><span>' + (w.done ? '✓' : '○') + '</span></div>';
-      }
-      return '<div class="card"><p class="label">' + t('Ruch', 'Movement') + '</p>' + rows + '</div>';
+    /* RUCH */
+    function createWorkout() {
+      var titleEl = document.getElementById('wTitle');
+      var minEl = document.getElementById('wMin');
+      if (!titleEl || !minEl) return;
+      var title = titleEl.value.trim();
+      var minutes = Math.max(1, Math.round(Number(minEl.value) || 0));
+      if (!title) return;
+      if (!Array.isArray(state.workouts)) state.workouts = [];
+      state.workouts.unshift({
+        id: Date.now(),
+        title: title,
+        minutes: minutes,
+        exercises: []
+      });
+      save();
+      render();
     }
-    function toggleWorkout(i) { state.workouts[i].done = !state.workouts[i].done; save(); render(); }
+
+    function deleteWorkout(id) {
+      var next = [];
+      for (var i = 0; i < state.workouts.length; i++) {
+        if (state.workouts[i].id !== id) next.push(state.workouts[i]);
+      }
+      state.workouts = next;
+      save();
+      render();
+    }
+
+    function addExerciseToWorkout(workoutId) {
+      var nameEl = document.getElementById('exName_' + workoutId);
+      var detailEl = document.getElementById('exDetail_' + workoutId);
+      if (!nameEl || !nameEl.value.trim()) return;
+      var name = nameEl.value.trim();
+      var detail = detailEl ? detailEl.value.trim() : '';
+      for (var i = 0; i < state.workouts.length; i++) {
+        if (state.workouts[i].id === workoutId) {
+          if (!Array.isArray(state.workouts[i].exercises)) state.workouts[i].exercises = [];
+          state.workouts[i].exercises.push({ id: Date.now(), name: name, detail: detail });
+          break;
+        }
+      }
+      save();
+      render();
+    }
+
+    function deleteExerciseFromWorkout(workoutId, exId) {
+      for (var i = 0; i < state.workouts.length; i++) {
+        if (state.workouts[i].id === workoutId && Array.isArray(state.workouts[i].exercises)) {
+          var next = [];
+          for (var j = 0; j < state.workouts[i].exercises.length; j++) {
+            if (state.workouts[i].exercises[j].id !== exId) next.push(state.workouts[i].exercises[j]);
+          }
+          state.workouts[i].exercises = next;
+          break;
+        }
+      }
+      save();
+      render();
+    }
+
+    function isWorkoutDoneOnDate(workoutId, dateStr) {
+      var hist = Array.isArray(state.workoutHistory) ? state.workoutHistory : [];
+      for (var i = 0; i < hist.length; i++) {
+        if (hist[i].workoutId === workoutId && hist[i].date === dateStr) return true;
+      }
+      return false;
+    }
+
+    function toggleWorkoutToday(workoutId) {
+      var today = todayDateLabel();
+      var w = null;
+      for (var i = 0; i < state.workouts.length; i++) {
+        if (state.workouts[i].id === workoutId) { w = state.workouts[i]; break; }
+      }
+      if (!w) return;
+      if (!Array.isArray(state.workoutHistory)) state.workoutHistory = [];
+
+      var exists = false;
+      var next = [];
+      for (var j = 0; j < state.workoutHistory.length; j++) {
+        var h = state.workoutHistory[j];
+        if (h.workoutId === workoutId && h.date === today) {
+          exists = true;
+        } else {
+          next.push(h);
+        }
+      }
+      if (!exists) {
+        next.unshift({
+          id: Date.now(),
+          workoutId: workoutId,
+          title: w.title,
+          minutes: Number(w.minutes) || 0,
+          date: today
+        });
+      }
+      state.workoutHistory = next;
+      state.moveMonth = today.slice(0, 7);
+      state.selectedMoveDate = today;
+      save();
+      render();
+    }
+
+    function shiftMoveMonth(delta) {
+      state.moveMonth = shiftMonthKey(state.moveMonth || currentMonthKey(), delta);
+      save();
+      render();
+    }
+
+    function selectMoveDate(dateStr) {
+      state.selectedMoveDate = dateStr;
+      save();
+      render();
+    }
+
+    function viewMovement() {
+      var today = todayDateLabel();
+      var workouts = Array.isArray(state.workouts) ? state.workouts : [];
+      var hist = Array.isArray(state.workoutHistory) ? state.workoutHistory : [];
+
+      var createCard = '<div class="card">' +
+        '<p class="label">' + t('Utwórz trening', 'Create workout') + '</p>' +
+        '<div class="form-row">' +
+        '<input id="wTitle" placeholder="' + t('Nazwa treningu...', 'Workout name...') + '" />' +
+        '<input id="wMin" type="number" min="1" placeholder="' + t('Czas (min)', 'Minutes') + '" style="flex:0 0 110px" />' +
+        '</div>' +
+        '<button type="button" class="btn gold" onclick="createWorkout()">' + t('Zapisz trening', 'Save workout') + '</button>' +
+        '</div>';
+
+      var listHtml = '';
+      if (workouts.length) {
+        for (var i = 0; i < workouts.length; i++) {
+          var w = workouts[i];
+          var doneToday = isWorkoutDoneOnDate(w.id, today);
+          var exs = Array.isArray(w.exercises) ? w.exercises : [];
+          var exHtml = '';
+          if (exs.length) {
+            exHtml += '<div class="ex-list">';
+            for (var j = 0; j < exs.length; j++) {
+              var ex = exs[j];
+              exHtml += '<div class="ex-row">' +
+                '<span>' + ex.name + (ex.detail ? '<span class="chip-tag">' + ex.detail + '</span>' : '') + '</span>' +
+                '<button type="button" class="ev-del" onclick="deleteExerciseFromWorkout(' + w.id + ',' + ex.id + ')">×</button>' +
+                '</div>';
+            }
+            exHtml += '</div>';
+          }
+
+          listHtml += '<div class="goal-box">' +
+            '<div class="goal-head">' +
+            '<div style="display:flex;align-items:center;gap:10px">' +
+            '<button type="button" class="check-btn' + (doneToday ? ' done' : '') + '" onclick="toggleWorkoutToday(' + w.id + ')">' + (doneToday ? '✓' : '') + '</button>' +
+            '<div><strong style="' + (doneToday ? 'text-decoration:line-through;color:var(--muted)' : '') + '">' + w.title + '</strong>' +
+            '<span class="muted" style="display:block;font-size:12px">' + (Number(w.minutes) || 0) + ' min</span></div>' +
+            '</div>' +
+            '<button type="button" class="btn ghost sm" onclick="deleteWorkout(' + w.id + ')">×</button>' +
+            '</div>' +
+            exHtml +
+            '<div class="form-row" style="margin-top:8px;margin-bottom:0">' +
+            '<input id="exName_' + w.id + '" placeholder="' + t('Dodaj ćwiczenie...', 'Add exercise...') + '" />' +
+            '<input id="exDetail_' + w.id + '" placeholder="' + t('Serie / czas', 'Sets / time') + '" style="flex:0 0 115px" />' +
+            '<button type="button" class="btn ghost sm" onclick="addExerciseToWorkout(' + w.id + ')">' + t('Dodaj', 'Add') + '</button>' +
+            '</div></div>';
+        }
+      } else {
+        listHtml = '<p class="muted">' + t('Brak treningów. Utwórz pierwszy powyżej.', 'No workouts yet. Create one above.') + '</p>';
+      }
+
+      var workoutsCard = '<div class="card">' +
+        '<p class="label">' + t('Twoje treningi (odznacz wykonane dzisiaj)', 'Your workouts (mark done today)') + '</p>' +
+        listHtml +
+        '</div>';
+
+      var moveMonth = state.moveMonth || currentMonthKey();
+      var mParts = moveMonth.split('-');
+      var mYear = parseInt(mParts[0], 10);
+      var mIdx = parseInt(mParts[1], 10) - 1;
+      var firstDay = new Date(mYear, mIdx, 1);
+      var daysInMonth = new Date(mYear, mIdx + 1, 0).getDate();
+      var startOffset = (firstDay.getDay() + 6) % 7;
+
+      var dayStats = {};
+      var monthCount = 0;
+      var monthMinutes = 0;
+      for (var h = 0; h < hist.length; h++) {
+        var entry = hist[h];
+        if (!entry || !entry.date) continue;
+        if (entry.date.slice(0, 7) === moveMonth) {
+          monthCount++;
+          monthMinutes += Number(entry.minutes) || 0;
+          if (!dayStats[entry.date]) dayStats[entry.date] = [];
+          dayStats[entry.date].push(entry);
+        }
+      }
+
+      var dows = state.lang === 'pl'
+        ? ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd']
+        : ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+      var calCells = '';
+      for (var d = 0; d < dows.length; d++) {
+        calCells += '<div class="cal-dow">' + dows[d] + '</div>';
+      }
+      for (var e = 0; e < startOffset; e++) {
+        calCells += '<div class="cal-day empty"></div>';
+      }
+      for (var dayNum = 1; dayNum <= daysInMonth; dayNum++) {
+        var dateStr = moveMonth + '-' + String(dayNum).padStart(2, '0');
+        var hasW = Array.isArray(dayStats[dateStr]) && dayStats[dateStr].length > 0;
+        var isSel = state.selectedMoveDate === dateStr;
+        calCells += '<button type="button" class="cal-day' + (hasW ? ' has-workout' : '') + (isSel ? ' selected' : '') + '" onclick="selectMoveDate(\'' + dateStr + '\')">' +
+          '<span>' + dayNum + '</span>' + (hasW ? '<span class="cal-dot"></span>' : '') + '</button>';
+      }
+
+      var selDate = state.selectedMoveDate || today;
+      var selEntries = [];
+      for (var k = 0; k < hist.length; k++) {
+        if (hist[k].date === selDate) selEntries.push(hist[k]);
+      }
+      var selHtml = '';
+      if (selEntries.length) {
+        for (var s = 0; s < selEntries.length; s++) {
+          selHtml += '<div class="row"><strong>' + selEntries[s].title + '</strong><span class="muted">' + (Number(selEntries[s].minutes) || 0) + ' min</span></div>';
+        }
+      } else {
+        selHtml = '<p class="muted">' + t('Brak treningów w tym dniu.', 'No workouts on this day.') + '</p>';
+      }
+
+      var calCard = '<div class="card">' +
+        '<div class="goal-head" style="margin-bottom:10px">' +
+        '<p class="label" style="margin:0">' + t('Kalendarz treningów', 'Workout calendar') + '</p>' +
+        '<div class="row-right">' +
+        '<button type="button" class="btn ghost sm" onclick="shiftMoveMonth(-1)">‹</button>' +
+        '<strong>' + moveMonth + '</strong>' +
+        '<button type="button" class="btn ghost sm" onclick="shiftMoveMonth(1)">›</button>' +
+        '</div></div>' +
+        '<div class="grid2" style="margin-bottom:12px">' +
+        '<div class="mini-stat"><span class="muted">' + t('Treningi w miesiącu', 'Workouts this month') + '</span><strong>' + monthCount + '</strong></div>' +
+        '<div class="mini-stat"><span class="muted">' + t('Łączny czas', 'Total time') + '</span><strong>' + monthMinutes + ' min</strong></div>' +
+        '</div>' +
+        '<div class="cal-grid">' + calCells + '</div>' +
+        '<div style="margin-top:12px"><p class="label">' + t('Dzień: ', 'Day: ') + selDate + '</p>' + selHtml + '</div>' +
+        '</div>';
+
+      return createCard + workoutsCard + calCard;
+    }
 
     function viewSettings() {
       return '<div class="card"><p class="label">' + t('Ustawienia', 'Settings') + '</p>' +
