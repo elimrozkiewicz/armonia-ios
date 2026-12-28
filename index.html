@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Armonía" />
-  <link rel="apple-touch-icon" href="icon.jpg?v=22" />
+  <link rel="apple-touch-icon" href="icon.jpg?v=23" />
   <title>Armonía</title>
   <style>
     :root {
@@ -340,7 +340,7 @@
       }
     });
 
-    var STORAGE_KEY = 'armonia_pwa_v19';
+    var STORAGE_KEY = 'armonia_pwa_v20';
     var QUOTES = [
       '„Spokój zaczyna się tam, gdzie przestajesz spieszyć się z samym sobą.”',
       '„Małe kroki powtarzane codziennie budują trwałą równowagę.”',
@@ -392,6 +392,12 @@
       return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     }
 
+    function yesterdayDateLabel() {
+      var d = new Date();
+      d.setDate(d.getDate() - 1);
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
     function prevMonthKey(monthKey) {
       var parts = String(monthKey || currentMonthKey()).split('-');
       var y = parseInt(parts[0], 10);
@@ -422,13 +428,23 @@
       promptIdx: 0,
       gratitude: [],
       manifestations: [],
+      morningRoutine: [
+        { id: 1, name: 'Szklanka wody', lastDoneDate: '' },
+        { id: 2, name: 'Krótkie rozciąganie', lastDoneDate: '' }
+      ],
+      eveningRoutine: [
+        { id: 1, name: 'Odkładam telefon 30 min przed snem', lastDoneDate: '' },
+        { id: 2, name: 'Przygotowanie rzeczy na jutro', lastDoneDate: '' }
+      ],
+      habits: [
+        { id: 1, name: 'Woda po przebudzeniu', streak: 0, lastDoneDate: '' },
+        { id: 2, name: '10 min rozciągania', streak: 0, lastDoneDate: '' }
+      ],
+      todoList: [],
+      todoDate: todayDateLabel(),
       meals: [
         { id: 1, name: 'Owsianka z jagodami', done: true },
         { id: 2, name: 'Sałatka z łososiem', done: false }
-      ],
-      habits: [
-        { id: 1, name: 'Woda po przebudzeniu', streak: 5, done: true },
-        { id: 2, name: '10 min rozciągania', streak: 3, done: false }
       ],
       workouts: [
         { id: 1, title: 'Mobilność poranna', minutes: 10, done: false },
@@ -442,7 +458,7 @@
     var breathTicker = null;
 
     try {
-      var saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('armonia_pwa_v18') || localStorage.getItem('armonia_pwa_v17') || localStorage.getItem('armonia_pwa_v16') || localStorage.getItem('armonia_pwa_v15') || localStorage.getItem('armonia_pwa_v14') || localStorage.getItem('armonia_pwa_v13') || localStorage.getItem('armonia_pwa_v12') || localStorage.getItem('armonia_pwa_v11');
+      var saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('armonia_pwa_v19') || localStorage.getItem('armonia_pwa_v18') || localStorage.getItem('armonia_pwa_v17') || localStorage.getItem('armonia_pwa_v16') || localStorage.getItem('armonia_pwa_v15') || localStorage.getItem('armonia_pwa_v14') || localStorage.getItem('armonia_pwa_v13') || localStorage.getItem('armonia_pwa_v12') || localStorage.getItem('armonia_pwa_v11');
       if (saved) {
         var parsed = JSON.parse(saved);
         if (parsed && typeof parsed === 'object') {
@@ -467,11 +483,43 @@
           if (!Array.isArray(state.audioTracks)) state.audioTracks = [];
           if (!Array.isArray(state.gratitude)) state.gratitude = [];
           if (!Array.isArray(state.manifestations)) state.manifestations = [];
+          if (!Array.isArray(state.morningRoutine)) state.morningRoutine = [];
+          if (!Array.isArray(state.eveningRoutine)) state.eveningRoutine = [];
+          if (!Array.isArray(state.habits)) state.habits = [];
+          for (var hi = 0; hi < state.habits.length; hi++) {
+            if (state.habits[hi].lastDoneDate === undefined) state.habits[hi].lastDoneDate = '';
+            if (typeof state.habits[hi].streak !== 'number') state.habits[hi].streak = 0;
+          }
+          if (!Array.isArray(state.todoList)) state.todoList = [];
           if (!BREATH_METHODS[state.breathMethod]) state.breathMethod = '446';
           state.breathRunning = false;
         }
       }
     } catch (e) {}
+
+    function ensureDailyResets() {
+      var today = todayDateLabel();
+      var yesterday = yesterdayDateLabel();
+      var changed = false;
+
+      if (state.todoDate !== today) {
+        state.todoList = [];
+        state.todoDate = today;
+        changed = true;
+      }
+
+      if (Array.isArray(state.habits)) {
+        for (var i = 0; i < state.habits.length; i++) {
+          var h = state.habits[i];
+          if (h.lastDoneDate && h.lastDoneDate !== today && h.lastDoneDate !== yesterday && h.streak !== 0) {
+            h.streak = 0;
+            changed = true;
+          }
+        }
+      }
+
+      if (changed) save();
+    }
 
     function save() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
@@ -521,6 +569,7 @@
     }
 
     function render() {
+      ensureDailyResets();
       var app = document.getElementById('app');
       if (!app) return;
       var btns = document.querySelectorAll('.cat-btn');
@@ -1238,18 +1287,214 @@
       return '<div class="card" style="padding-bottom:10px"><p class="label">' + t('Medytacja', 'Meditation') + '</p>' + tabsHtml + '</div>' + bodyHtml;
     }
 
-    function viewHabits() {
-      var rows = '';
+    /* NAWYKI I RUTYNY */
+    function addRoutineItem(key, inputId) {
+      var el = document.getElementById(inputId);
+      if (!el) return;
+      var text = el.value.trim();
+      if (!text) return;
+      if (!Array.isArray(state[key])) state[key] = [];
+      state[key].push({ id: Date.now(), name: text, lastDoneDate: '' });
+      save();
+      render();
+    }
+
+    function toggleRoutineItem(key, id) {
+      var today = todayDateLabel();
+      var list = Array.isArray(state[key]) ? state[key] : [];
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].id === id) {
+          list[i].lastDoneDate = (list[i].lastDoneDate === today) ? '' : today;
+          break;
+        }
+      }
+      save();
+      render();
+    }
+
+    function deleteRoutineItem(key, id) {
+      var list = Array.isArray(state[key]) ? state[key] : [];
+      var next = [];
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].id !== id) next.push(list[i]);
+      }
+      state[key] = next;
+      save();
+      render();
+    }
+
+    function addHabitItem() {
+      var el = document.getElementById('habitIn');
+      if (!el) return;
+      var text = el.value.trim();
+      if (!text) return;
+      if (!Array.isArray(state.habits)) state.habits = [];
+      state.habits.push({ id: Date.now(), name: text, streak: 0, lastDoneDate: '' });
+      save();
+      render();
+    }
+
+    function toggleHabitToday(id) {
+      var today = todayDateLabel();
+      var yesterday = yesterdayDateLabel();
       for (var i = 0; i < state.habits.length; i++) {
         var h = state.habits[i];
-        rows += '<div class="row" onclick="toggleHabit(' + i + ')" style="cursor:pointer"><span>' + h.name + '</span><strong>' + h.streak + ' d</strong></div>';
+        if (h.id === id) {
+          if (h.lastDoneDate === today) {
+            h.lastDoneDate = '';
+            h.streak = Math.max(0, (Number(h.streak) || 0) - 1);
+          } else {
+            if (h.lastDoneDate === yesterday) {
+              h.streak = (Number(h.streak) || 0) + 1;
+            } else {
+              h.streak = 1;
+            }
+            h.lastDoneDate = today;
+          }
+          break;
+        }
       }
-      return '<div class="card"><p class="label">' + t('Nawyki i rutyny', 'Habits & routines') + '</p>' + rows + '</div>';
+      save();
+      render();
     }
-    function toggleHabit(i) {
-      var h = state.habits[i];
-      h.done = !h.done; h.streak = Math.max(0, h.streak + (h.done ? 1 : -1));
-      save(); render();
+
+    function deleteHabitItem(id) {
+      var next = [];
+      for (var i = 0; i < state.habits.length; i++) {
+        if (state.habits[i].id !== id) next.push(state.habits[i]);
+      }
+      state.habits = next;
+      save();
+      render();
+    }
+
+    function addTodoItem() {
+      var el = document.getElementById('todoIn');
+      if (!el) return;
+      var text = el.value.trim();
+      if (!text) return;
+      if (!Array.isArray(state.todoList)) state.todoList = [];
+      state.todoList.push({ id: Date.now(), text: text, done: false });
+      save();
+      render();
+    }
+
+    function toggleTodoItem(id) {
+      for (var i = 0; i < state.todoList.length; i++) {
+        if (state.todoList[i].id === id) {
+          state.todoList[i].done = !state.todoList[i].done;
+          break;
+        }
+      }
+      save();
+      render();
+    }
+
+    function deleteTodoItem(id) {
+      var next = [];
+      for (var i = 0; i < state.todoList.length; i++) {
+        if (state.todoList[i].id !== id) next.push(state.todoList[i]);
+      }
+      state.todoList = next;
+      save();
+      render();
+    }
+
+    function renderRoutineCard(title, key, inputId, placeholder) {
+      var today = todayDateLabel();
+      var list = Array.isArray(state[key]) ? state[key] : [];
+      var rows = '';
+      if (list.length) {
+        for (var i = 0; i < list.length; i++) {
+          var item = list[i];
+          var done = item.lastDoneDate === today;
+          rows += '<div class="row">' +
+            '<div style="display:flex;align-items:center;gap:10px">' +
+            '<button type="button" class="check-btn' + (done ? ' done' : '') + '" onclick="toggleRoutineItem(\'' + key + '\',' + item.id + ')">' + (done ? '✓' : '') + '</button>' +
+            '<span style="' + (done ? 'text-decoration:line-through;color:var(--muted)' : '') + '">' + item.name + '</span>' +
+            '</div>' +
+            '<button type="button" class="btn ghost sm" onclick="deleteRoutineItem(\'' + key + '\',' + item.id + ')">×</button></div>';
+        }
+      } else {
+        rows = '<p class="muted">' + t('Brak czynności. Dodaj pierwszą powyżej.', 'No steps yet. Add one above.') + '</p>';
+      }
+
+      return '<div class="card">' +
+        '<p class="label">' + title + '</p>' +
+        '<div class="form-row">' +
+        '<input id="' + inputId + '" placeholder="' + placeholder + '" />' +
+        '<button type="button" class="btn gold sm" onclick="addRoutineItem(\'' + key + '\',\'' + inputId + '\')">' + t('Dodaj', 'Add') + '</button>' +
+        '</div>' +
+        rows +
+        '</div>';
+    }
+
+    function viewHabits() {
+      var today = todayDateLabel();
+      var morningCard = renderRoutineCard(t('Poranna rutyna', 'Morning routine'), 'morningRoutine', 'mornIn', t('Dodaj czynność poranną...', 'Add morning step...'));
+      var eveningCard = renderRoutineCard(t('Wieczorna rutyna', 'Evening routine'), 'eveningRoutine', 'evenIn', t('Dodaj czynność wieczorną...', 'Add evening step...'));
+
+      var habitRows = '';
+      if (state.habits.length) {
+        for (var i = 0; i < state.habits.length; i++) {
+          var h = state.habits[i];
+          var done = h.lastDoneDate === today;
+          habitRows += '<div class="row">' +
+            '<div style="display:flex;align-items:center;gap:10px">' +
+            '<button type="button" class="check-btn' + (done ? ' done' : '') + '" onclick="toggleHabitToday(' + h.id + ')">' + (done ? '✓' : '') + '</button>' +
+            '<span style="' + (done ? 'text-decoration:line-through;color:var(--muted)' : '') + '">' + h.name + '</span>' +
+            '</div>' +
+            '<div class="row-right">' +
+            '<span class="chip-tag" style="margin-left:0">' + (Number(h.streak) || 0) + ' ' + t('dni', 'd') + '</span>' +
+            '<button type="button" class="btn ghost sm" onclick="deleteHabitItem(' + h.id + ')">×</button>' +
+            '</div></div>';
+        }
+      } else {
+        habitRows = '<p class="muted">' + t('Brak nawyków. Dodaj pierwszy powyżej.', 'No habits yet. Add one above.') + '</p>';
+      }
+
+      var habitsCard = '<div class="card">' +
+        '<p class="label">' + t('Nawyki', 'Habits') + '</p>' +
+        '<div class="form-row">' +
+        '<input id="habitIn" placeholder="' + t('Dodaj nawyk...', 'Add habit...') + '" />' +
+        '<button type="button" class="btn gold sm" onclick="addHabitItem()">' + t('Dodaj', 'Add') + '</button>' +
+        '</div>' +
+        habitRows +
+        '</div>';
+
+      var todos = Array.isArray(state.todoList) ? state.todoList : [];
+      var todoDone = 0;
+      var todoRows = '';
+      if (todos.length) {
+        for (var j = 0; j < todos.length; j++) {
+          var td = todos[j];
+          if (td.done) todoDone++;
+          todoRows += '<div class="row">' +
+            '<div style="display:flex;align-items:center;gap:10px">' +
+            '<button type="button" class="check-btn' + (td.done ? ' done' : '') + '" onclick="toggleTodoItem(' + td.id + ')">' + (td.done ? '✓' : '') + '</button>' +
+            '<span style="' + (td.done ? 'text-decoration:line-through;color:var(--muted)' : '') + '">' + td.text + '</span>' +
+            '</div>' +
+            '<button type="button" class="btn ghost sm" onclick="deleteTodoItem(' + td.id + ')">×</button></div>';
+        }
+      } else {
+        todoRows = '<p class="muted">' + t('Brak zadań na dzisiaj.', 'No tasks for today.') + '</p>';
+      }
+      var todoPct = todos.length ? Math.round((todoDone / todos.length) * 100) : 0;
+
+      var todoCard = '<div class="card">' +
+        '<div class="goal-head">' +
+        '<p class="label" style="margin:0">' + t('To-do list (zeruje się codziennie)', 'To-do list (resets daily)') + '</p>' +
+        '<span class="muted" style="font-size:12px">' + todoDone + ' / ' + todos.length + ' (' + todoPct + '%)</span>' +
+        '</div>' +
+        '<div class="progress-track"><div class="progress-fill" style="width:' + todoPct + '%"></div></div>' +
+        '<div class="form-row">' +
+        '<input id="todoIn" placeholder="' + t('Zadanie na dzisiaj...', 'Task for today...') + '" />' +
+        '<button type="button" class="btn gold sm" onclick="addTodoItem()">' + t('Dodaj', 'Add') + '</button>' +
+        '</div>' +
+        todoRows +
+        '</div>';
+
+      return morningCard + eveningCard + habitsCard + todoCard;
     }
 
     function viewDiet() {
