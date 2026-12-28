@@ -127,6 +127,20 @@ struct CategoryDetailView: View {
                     }
                 }
 
+                if category == .movement {
+                    Section {
+                        NavigationLink {
+                            MovementView(language: language)
+                        } label: {
+                            Label(
+                                language == .pl ? "Treningi i planer ruchu" : "Workouts & movement planner",
+                                systemImage: "figure.walk"
+                            )
+                            .foregroundStyle(ArmoniaPalette.forestDark)
+                        }
+                    }
+                }
+
                 Section(language == .pl ? "Moduły (offline)" : "Modules (offline)") {
                     ForEach(category.items(language: language), id: \.self) { item in
                         Button {
