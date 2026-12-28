@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#2d5a47" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Armonía" />
+  <title>Armonía</title>
+  <style>
+    :root {
+      --sage: #e8efe9;
+      --forest: #2d5a47;
+      --forest-dark: #1d3f31;
+      --gold: #b89448;
+      --ink: #1e2a24;
+      --muted: #5b6d64;
+      --card: #ffffff;
+      --border: #d4dfd7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+      background: var(--sage);
+      color: var(--ink);
+      padding-bottom: 84px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--forest-dark);
+      color: #fff;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .back-btn {
+      background: rgba(255,255,255,0.14);
+      color: #fff;
+      border: 0;
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    h1 { margin: 0; font-size: 18px; font-weight: 600; }
+    .lang-btn {
+      background: var(--gold);
+      color: #fff;
+      border: 0;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    main { max-width: 680px; margin: 0 auto; padding: 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 10px rgba(29, 63, 49, 0.05);
+    }
+    .card h2 { margin: 0 0 8px; font-size: 16px; color: var(--forest-dark); }
+    .muted { color: var(--muted); font-size: 14px; line-height: 1.45; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn {
+      background: var(--forest);
+      color: #fff;
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      width: 100%;
+    }
+    .btn.gold { background: var(--gold); }
+    .btn.secondary { background: var(--sage); color: var(--forest-dark); border: 1px solid var(--border); }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 15px;
+      margin-bottom: 10px;
+      background: #fff;
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      gap: 10px;
+    }
+    .row:last-child { border-bottom: 0; }
+    .pill {
+      display: inline-block;
+      background: var(--sage);
+      color: var(--forest-dark);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .splash {
+      min-height: 72vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 24px;
+    }
+    .splash .emblem {
+      width: 84px;
+      height: 84px;
+      border-radius: 26px;
+      background: var(--forest-dark);
+      color: var(--gold);
+      display: grid;
+      place-items: center;
+      font-size: 38px;
+      margin-bottom: 16px;
+    }
+    nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    }
+    nav button {
+      background: none;
+      border: 0;
+      color: var(--muted);
+      font-size: 11px;
+      padding: 6px 2px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    nav button.active { color: var(--forest-dark); font-weight: 700; }
+    .timer-num { font-size: 40px; font-weight: 700; color: var(--forest-dark); text-align: center; margin: 8px 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-left">
+      <button id="backBtn" class="back-btn" style="display:none" onclick="goBack()">←</button>
+      <h1 id="headerTitle">Armonía</h1>
+    </div>
+    <button class="lang-btn" onclick="toggleLang()">PL / EN</button>
+  </header>
+
+  <main id="app"></main>
+
+  <nav id="bottomNav">
+    <button data-tab="home" onclick="navigate('home')"><span>🏠</span><span id="navHome">Start</span></button>
+    <button data-tab="finances" onclick="navigate('finances')"><span>💼</span><span id="navFin">Finanse</span></button>
+    <button data-tab="diet" onclick="navigate('diet')"><span>🥗</span><span id="navDiet">Dieta</span></button>
+    <button data-tab="meditation" onclick="navigate('meditation')"><span>🧘</span><span id="navMed">Spokój</span></button>
+    <button data-tab="more" onclick="navigate('more')"><span>✨</span><span id="navMore">Więcej</span></button>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = 'armonia_pwa_state_v1';
+    const defaultState = {
+      lang: 'pl',
+      screen: 'splash',
+      prevScreen: 'home',
+      waterCups: 3,
+      steps: 4200,
+      entries: [
+        { id: 1, title: 'Wynagrodzenie', amount: 5500, type: 'income' },
+        { id: 2, title: 'Zakupy spożywcze', amount: 340, type: 'expense' }
+      ],
+      meals: [
+        { id: 1, name: 'Owsianka z jagodami', done: true },
+        { id: 2, name: 'Sałatka z łososiem', done: false }
+      ],
+      shopping: [
+        { id: 1, name: 'Awokado', done: false },
+        { id: 2, name: 'Jogurt naturalny', done: true }
+      ],
+      gratitude: ['Spokojny poranek', 'Rozmowa z bliską osobą'],
+      habits: [
+        { id: 1, name: 'Szklanka wody po przebudzeniu', streak: 5, done: true },
+        { id: 2, name: '10 min rozciągania', streak: 3, done: false }
+      ],
+      workouts: [
+        { id: 1, title: 'Mobilność poranna', minutes: 10, done: false },
+        { id: 2, title: 'Spacer w tempie umiarkowanym', minutes: 30, done: true }
+      ],
+      calc: { sex: 'f', age: 34, weight: 65, height: 168, pal: 1.55, waist: 72, hip: 98 },
+      settings: { silent: true, dnd: true, encryptedBackup: true }
+    };
+
+    let state = loadState();
+    let timerInterval = null;
+    let timerSeconds = 240;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? { ...defaultState, ...JSON.parse(raw) } : structuredClone(defaultState);
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    function toggleLang() {
+      state.lang = state.lang === 'pl' ? 'en' : 'pl';
+      saveState();
+      render();
+    }
+
+    function navigate(screen) {
+      if (screen !== state.screen) {
+        state.prevScreen = state.screen;
+        state.screen = screen;
+        saveState();
+      }
+      render();
+    }
+
+    function goBack() {
+      if (state.screen === 'calculators') {
+        state.screen = 'diet';
+      } else if (['habits', 'movement', 'settings'].includes(state.screen)) {
+        state.screen = 'more';
+      } else {
+        state.screen = state.prevScreen || 'home';
+      }
+      saveState();
+      render();
+    }
+
+    function t(pl, en) { return state.lang === 'pl' ? pl : en; }
+
+    function render() {
+      const pl = state.lang === 'pl';
+      document.getElementById('navHome').textContent = pl ? 'Start' : 'Home';
+      document.getElementById('navFin').textContent = pl ? 'Finanse' : 'Finance';
+      document.getElementById('navDiet').textContent = pl ? 'Dieta' : 'Diet';
+      document.getElementById('navMed').textContent = pl ? 'Spokój' : 'Calm';
+      document.getElementById('navMore').textContent = pl ? 'Więcej' : 'More';
+
+      const backBtn = document.getElementById('backBtn');
+      const bottomNav = document.getElementById('bottomNav');
+      const isSplash = state.screen === 'splash';
+      bottomNav.style.display = isSplash ? 'none' : 'grid';
+      backBtn.style.display = (!isSplash && state.screen !== 'home') ? 'inline-block' : 'none';
+
+      document.querySelectorAll('nav button').forEach(btn => {
+        const tab = btn.dataset.tab;
+        const active = tab === state.screen || (tab === 'more' && ['more', 'habits', 'movement', 'settings'].includes(state.screen));
+        btn.classList.toggle('active', active);
+      });
+
+      const titles = {
+        splash: 'Armonía',
+        home: 'Armonía',
+        finances: t('Finanse', 'Finances'),
+        diet: t('Dieta', 'Diet'),
+        calculators: t('Kalkulatory diety', 'Diet calculators'),
+        meditation: t('Medytacja i wdzięczność', 'Meditation & gratitude'),
+        more: t('Nawyki, ruch i ustawienia', 'Habits, movement & settings'),
+        habits: t('Nawyki i rutyny', 'Habits & routines'),
+        movement: t('Ruch i treningi', 'Movement & workouts'),
+        settings: t('Ustawienia offline', 'Offline settings')
+      };
+      document.getElementById('headerTitle').textContent = titles[state.screen] || 'Armonía';
+
+      const app = document.getElementById('app');
+      if (state.screen === 'splash') app.innerHTML = viewSplash();
+      else if (state.screen === 'home') app.innerHTML = viewHome();
+      else if (state.screen === 'finances') app.innerHTML = viewFinances();
+      else if (state.screen === 'diet') app.innerHTML = viewDiet();
+      else if (state.screen === 'calculators') app.innerHTML = viewCalculators();
+      else if (state.screen === 'meditation') app.innerHTML = viewMeditation();
+      else if (state.screen === 'more') app.innerHTML = viewMore();
+      else if (state.screen === 'habits') app.innerHTML = viewHabits();
+      else if (state.screen === 'movement') app.innerHTML = viewMovement();
+      else if (state.screen === 'settings') app.innerHTML = viewSettings();
+    }
+
+    function viewSplash() {
+      return `
+        <div class="splash">
+          <div class="emblem">🌿</div>
+          <h2 style="font-size:28px;margin:0 0 6px;color:var(--forest-dark)">Armonía</h2>
+          <p class="muted" style="font-style:italic;margin:0 0 24px">vivir en armonía · 100% offline</p>
+          <button class="btn" style="max-width:260px" onclick="navigate('home')">${t('Wejdź do aplikacji', 'Enter app')}</button>
+        </div>
+      `;
+    }
+
+    function viewHome() {
+      const income = state.entries.filter(e => e.type === 'income').reduce((a, b) => a + b.amount, 0);
+      const expense = state.entries.filter(e => e.type === 'expense').reduce((a, b) => a + b.amount, 0);
+      return `
+        <div class="card">
+          <span class="pill">${t('Cytat dnia', 'Quote of the day')}</span>
+          <p style="font-size:16px;margin:10px 0 4px">„${t('Spokój zaczyna się tam, gdzie przestajesz spieszyć się z samym sobą.', 'Peace begins where you stop rushing yourself.')}”</p>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <h2>💧 ${t('Woda', 'Water')}</h2>
+            <div style="font-size:24px;font-weight:700;margin:6px 0">${state.waterCups} / 8</div>
+            <button class="btn secondary" onclick="state.waterCups=Math.min(16,state.waterCups+1);saveState();render();">+1 ${t('szklanka', 'glass')}</button>
+          </div>
+          <div class="card">
+            <h2>👟 ${t('Kroki', 'Steps')}</h2>
+            <div style="font-size:24px;font-weight:700;margin:6px 0">${state.steps}</div>
+            <button class="btn secondary" onclick="state.steps+=500;saveState();render();">+500</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2>${t('Szybki podgląd', 'Quick overview')}</h2>
+          <div class="row"><span>${t('Saldo finansów', 'Finance balance')}</span><strong>${income - expense} zł</strong></div>
+          <div class="row"><span>${t('Ukończone treningi', 'Completed workouts')}</span><strong>${state.workouts.filter(w => w.done).reduce((a, b) => a + b.minutes, 0)} min</strong></div>
+          <div style="margin-top:10px">
+            <button class="btn gold" onclick="navigate('calculators')">${t('Otwórz kalkulatory diety', 'Open diet calculators')}</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function viewFinances() {
+      const income = state.entries.filter(e => e.type === 'income').reduce((a, b) => a + b.amount, 0);
+      const expense = state.entries.filter(e => e.type === 'expense').reduce((a, b) => a + b.amount, 0);
+      return `
+        <div class="card">
+          <h2>${t('Podsumowanie miesiąca', 'Monthly summary')}</h2>
+          <div class="row"><span>${t('Przychody', 'Income')}</span><strong>${income} zł</strong></div>
+          <div class="row"><span>${t('Wydatki', 'Expenses')}</span><strong>${expense} zł</strong></div>
+          <div class="row"><span>${t('Saldo', 'Balance')}</span><strong>${income - expense} zł</strong></div>
+        </div>
+        <div class="card">
+          <h2>${t('Nowy wpis', 'New entry')}</h2>
+          <input id="finTitle" placeholder="${t('Np. Czynsz, Premia', 'e.g. Rent, Bonus')}" />
+          <input id="finAmount" type="number" placeholder="${t('Kwota (zł)', 'Amount')}" />
+          <select id="finType">
+            <option value="expense">${t('Wydatek', 'Expense')}</option>
+            <option value="income">${t('Przychód', 'Income')}</option>
+          </select>
+          <button class="btn" onclick="addEntry()">${t('Dodaj wpis', 'Add entry')}</button>
+        </div>
+        <div class="card">
+          <h2>${t('Historia', 'History')}</h2>
+          ${state.entries.map(e => `
+            <div class="row">
+              <span>${e.title}</span>
+              <strong>${e.type === 'income' ? '+' : '-'}${e.amount} zł</strong>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function addEntry() {
+      const title = document.getElementById('finTitle').value.trim();
+      const amount = Number(document.getElementById('finAmount').value);
+      const type = document.getElementById('finType').value;
+      if (!title || !amount) return;
+      state.entries.unshift({ id: Date.now(), title, amount, type });
+      saveState();
+      render();
+    }
+
+    function viewDiet() {
+      return `
+        <div class="card">
+          <h2>${t('Kalkulatory', 'Calculators')}</h2>
+          <p class="muted">${t('PPM, PAL, CMP, BMI oraz WHR w jednym miejscu.', 'BMR, PAL, TDEE, BMI and WHR in one place.')}</p>
+          <button class="btn gold" onclick="navigate('calculators')">${t('Przejdź do kalkulatorów', 'Go to calculators')}</button>
+        </div>
+        <div class="card">
+          <h2>${t('Planer posiłków', 'Meal planner')}</h2>
+          <input id="mealInput" placeholder="${t('Dodaj posiłek...', 'Add meal...')}" />
+          <button class="btn" onclick="addMeal()">${t('Dodaj posiłek', 'Add meal')}</button>
+          ${state.meals.map(m => `
+            <div class="row" onclick="toggleMeal(${m.id})" style="cursor:pointer">
+              <span style="${m.done ? 'text-decoration:line-through;opacity:.6' : ''}">${m.name}</span>
+              <span>${m.done ? '✅' : '○'}</span>
+            </div>
+          `).join('')}
+        </div>
+        <div class="card">
+          <h2>${t('Lista zakupów', 'Shopping list')}</h2>
+          <input id="shopInput" placeholder="${t('Dodaj produkt...', 'Add item...')}" />
+          <button class="btn secondary" onclick="addShop()">${t('Dodaj do listy', 'Add to list')}</button>
+          ${state.shopping.map(s => `
+            <div class="row" onclick="toggleShop(${s.id})" style="cursor:pointer">
+              <span style="${s.done ? 'text-decoration:line-through;opacity:.6' : ''}">${s.name}</span>
+              <span>${s.done ? '✅' : '○'}</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function addMeal() {
+      const el = document.getElementById('mealInput');
+      if (!el.value.trim()) return;
+      state.meals.unshift({ id: Date.now(), name: el.value.trim(), done: false });
+      saveState(); render();
+    }
+    function toggleMeal(id) {
+      const m = state.meals.find(x => x.id === id);
+      if (m) { m.done = !m.done; saveState(); render(); }
+    }
+    function addShop() {
+      const el = document.getElementById('shopInput');
+      if (!el.value.trim()) return;
+      state.shopping.unshift({ id: Date.now(), name: el.value.trim(), done: false });
+      saveState(); render();
+    }
+    function toggleShop(id) {
+      const s = state.shopping.find(x => x.id === id);
+      if (s) { s.done = !s.done; saveState(); render(); }
+    }
+
+    function viewCalculators() {
+      const c = state.calc;
+      const bmr = c.sex === 'f'
+        ? 10 * c.weight + 6.25 * c.height - 5 * c.age - 161
+        : 10 * c.weight + 6.25 * c.height - 5 * c.age + 5;
+      const tdee = Math.round(bmr * c.pal);
+      const bmi = (c.weight / ((c.height / 100) ** 2)).toFixed(1);
+      const whr = (c.waist / c.hip).toFixed(2);
+      return `
+        <div class="card">
+          <h2>${t('Dane do obliczeń', 'Calculation inputs')}</h2>
+          <select onchange="state.calc.sex=this.value;saveState();render();">
+            <option value="f" ${c.sex === 'f' ? 'selected' : ''}>${t('Kobieta', 'Female')}</option>
+            <option value="m" ${c.sex === 'm' ? 'selected' : ''}>${t('Mężczyzna', 'Male')}</option>
+          </select>
+          <input type="number" value="${c.age}" placeholder="${t('Wiek', 'Age')}" onchange="state.calc.age=+this.value||30;saveState();render();" />
+          <input type="number" value="${c.weight}" placeholder="${t('Waga (kg)', 'Weight (kg)')}" onchange="state.calc.weight=+this.value||65;saveState();render();" />
+          <input type="number" value="${c.height}" placeholder="${t('Wzrost (cm)', 'Height (cm)')}" onchange="state.calc.height=+this.value||168;saveState();render();" />
+          <input type="number" step="0.05" value="${c.pal}" placeholder="PAL" onchange="state.calc.pal=+this.value||1.4;saveState();render();" />
+          <div class="grid-2">
+            <input type="number" value="${c.waist}" placeholder="${t('Talia (cm)', 'Waist (cm)')}" onchange="state.calc.waist=+this.value||70;saveState();render();" />
+            <input type="number" value="${c.hip}" placeholder="${t('Biodra (cm)', 'Hip (cm)')}" onchange="state.calc.hip=+this.value||95;saveState();render();" />
+          </div>
+        </div>
+        <div class="card">
+          <h2>${t('Wyniki', 'Results')}</h2>
+          <div class="row"><span>PPM (BMR)</span><strong>${Math.round(bmr)} kcal</strong></div>
+          <div class="row"><span>CMP (TDEE, PAL ${c.pal})</span><strong>${tdee} kcal</strong></div>
+          <div class="row"><span>BMI</span><strong>${bmi}</strong></div>
+          <div class="row"><span>WHR</span><strong>${whr}</strong></div>
+          <div style="margin-top:12px">
+            <button class="btn secondary" onclick="navigate('diet')">← ${t('Wróć do zakładki Dieta', 'Back to Diet')}</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function viewMeditation() {
+      const mins = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+      const secs = String(timerSeconds % 60).padStart(2, '0');
+      return `
+        <div class="card">
+          <h2>${t('Timer oddechu', 'Breathing timer')}</h2>
+          <div class="timer-num">${mins}:${secs}</div>
+          <div class="grid-2">
+            <button class="btn" onclick="startTimer()">${t('Start', 'Start')}</button>
+            <button class="btn secondary" onclick="stopTimer()">${t('Pauza', 'Pause')}</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2>${t('Dziennik wdzięczności', 'Gratitude log')}</h2>
+          <input id="gratInput" placeholder="${t('Za co dziś dziękujesz?', 'What are you grateful for?')}" />
+          <button class="btn gold" onclick="addGratitude()">${t('Zapisz wpis', 'Save entry')}</button>
+          ${state.gratitude.map(g => `<div class="row"><span>🌿 ${g}</span></div>`).join('')}
+        </div>
+      `;
+    }
+
+    function startTimer() {
+      if (timerInterval) return;
+      timerInterval = setInterval(() => {
+        if (timerSeconds > 0) { timerSeconds--; render(); }
+        else stopTimer();
+      }, 1000);
+    }
+    function stopTimer() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      render();
+    }
+    function addGratitude() {
+      const el = document.getElementById('gratInput');
+      if (!el.value.trim()) return;
+      state.gratitude.unshift(el.value.trim());
+      saveState(); render();
+    }
+
+    function viewMore() {
+      return `
+        <div class="card">
+          <button class="btn" style="margin-bottom:10px" onclick="navigate('habits')">✅ ${t('Nawyki i rutyny', 'Habits & routines')}</button>
+          <button class="btn" style="margin-bottom:10px" onclick="navigate('movement')">🏃 ${t('Ruch i treningi', 'Movement & workouts')}</button>
+          <button class="btn secondary" onclick="navigate('settings')">⚙️ ${t('Ustawienia offline', 'Offline settings')}</button>
+        </div>
+      `;
+    }
+
+    function viewHabits() {
+      return `
+        <div class="card">
+          <h2>${t('Codzienne nawyki', 'Daily habits')}</h2>
+          ${state.habits.map(h => `
+            <div class="row" onclick="toggleHabit(${h.id})" style="cursor:pointer">
+              <div>
+                <div style="${h.done ? 'text-decoration:line-through;opacity:.6' : ''}">${h.name}</div>
+                <small class="muted">🔥 ${h.streak} ${t('dni', 'days')}</small>
+              </div>
+              <span>${h.done ? '✅' : '○'}</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function toggleHabit(id) {
+      const h = state.habits.find(x => x.id === id);
+      if (!h) return;
+      h.done = !h.done;
+      h.streak += h.done ? 1 : -1;
+      saveState(); render();
+    }
+
+    function viewMovement() {
+      return `
+        <div class="card">
+          <h2>${t('Planer ruchu', 'Movement planner')}</h2>
+          ${state.workouts.map(w => `
+            <div class="row" onclick="toggleWorkout(${w.id})" style="cursor:pointer">
+              <span style="${w.done ? 'text-decoration:line-through;opacity:.6' : ''}">${w.title} (${w.minutes} min)</span>
+              <span>${w.done ? '✅' : '○'}</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function toggleWorkout(id) {
+      const w = state.workouts.find(x => x.id === id);
+      if (w) { w.done = !w.done; saveState(); render(); }
+    }
+
+    function viewSettings() {
+      return `
+        <div class="card">
+          <h2>${t('Prywatność i tryb offline', 'Privacy & offline mode')}</h2>
+          <div class="row"><span>${t('Tryb cichy', 'Silent mode')}</span><strong>${state.settings.silent ? 'ON' : 'OFF'}</strong></div>
+          <div class="row"><span>${t('Nie przeszkadzać', 'Do not disturb')}</span><strong>${state.settings.dnd ? 'ON' : 'OFF'}</strong></div>
+          <div class="row"><span>${t('Szyfrowana kopia zapasowa', 'Encrypted backup')}</span><strong>${state.settings.encryptedBackup ? 'ON' : 'OFF'}</strong></div>
+          <div style="margin-top:12px">
+            <button class="btn secondary" onclick="navigate('splash')">${t('Pokaż ekran startowy', 'Show splash screen')}</button>
+          </div>
+        </div>
+      `;
+    }
+
+    render();
+  </script>
+</body>
+</html>
