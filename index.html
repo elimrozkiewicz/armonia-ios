@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Armonía" />
-  <link rel="apple-touch-icon" href="icon.jpg?v=14" />
+  <link rel="apple-touch-icon" href="icon.jpg?v=15" />
   <title>Armonía</title>
   <style>
     :root {
@@ -171,6 +171,20 @@
       border-radius: 999px;
       transition: width 0.2s ease;
     }
+    .goal-box {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .goal-box:last-child { margin-bottom: 0; }
+    .goal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
     .chip-tag {
       display: inline-block;
       font-size: 11px;
@@ -278,7 +292,7 @@
       }
     });
 
-    var STORAGE_KEY = 'armonia_pwa_v11';
+    var STORAGE_KEY = 'armonia_pwa_v12';
     var QUOTES = [
       '„Spokój zaczyna się tam, gdzie przestajesz spieszyć się z samym sobą.”',
       '„Małe kroki powtarzane codziennie budują trwałą równowagę.”',
@@ -300,9 +314,7 @@
       events: { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] },
       water: 0,
       finMonth: currentMonthKey(),
-      savingsGoalName: '',
-      savingsGoalTarget: 0,
-      savingsSaved: 0,
+      goals: [],
       entries: [],
       meals: [
         { id: 1, name: 'Owsianka z jagodami', done: true },
@@ -322,13 +334,25 @@
     };
 
     try {
-      var saved = localStorage.getItem(STORAGE_KEY);
+      var saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('armonia_pwa_v11');
       if (saved) {
         var parsed = JSON.parse(saved);
         if (parsed && typeof parsed === 'object') {
           for (var k in parsed) {
             if (Object.prototype.hasOwnProperty.call(parsed, k) && parsed[k] !== undefined) {
               state[k] = parsed[k];
+            }
+          }
+          if (!Array.isArray(state.goals) || state.goals.length === 0) {
+            if (parsed.savingsGoalName || parsed.savingsGoalTarget || parsed.savingsSaved) {
+              state.goals = [{
+                id: Date.now(),
+                name: parsed.savingsGoalName || 'Cel oszczędnościowy',
+                target: Number(parsed.savingsGoalTarget) || 0,
+                saved: Number(parsed.savingsSaved) || 0
+              }];
+            } else {
+              state.goals = [];
             }
           }
         }
@@ -353,6 +377,10 @@
       render();
     }
     function t(pl, en) { return state.lang === 'pl' ? pl : en; }
+
+    function escapeAttr(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    }
 
     function weekDays() {
       var pl = ['Pon', 'Wt', 'Śr', 'Czw', 'Pt', 'Sob', 'Ndz'];
@@ -507,12 +535,35 @@
       var exp = sumMonth(list, 'expense');
       var bal = inc - exp;
 
-      var target = Math.max(0, Number(state.savingsGoalTarget) || 0);
-      var saved = Math.max(0, Number(state.savingsSaved) || 0);
-      var pct = target > 0 ? Math.min(100, Math.round((saved / target) * 100)) : 0;
-      var goalTitle = (state.savingsGoalName && state.savingsGoalName.trim())
-        ? state.savingsGoalName.trim()
-        : t('Cel oszczędnościowy', 'Savings goal');
+      var goals = Array.isArray(state.goals) ? state.goals : [];
+      var goalsHtml = '';
+      if (goals.length) {
+        for (var g = 0; g < goals.length; g++) {
+          var goal = goals[g];
+          var target = Math.max(0, Number(goal.target) || 0);
+          var saved = Math.max(0, Number(goal.saved) || 0);
+          var pct = target > 0 ? Math.min(100, Math.round((saved / target) * 100)) : 0;
+          goalsHtml += '<div class="goal-box">' +
+            '<div class="goal-head">' +
+            '<strong>' + (goal.name || t('Cel', 'Goal')) + '</strong>' +
+            '<div class="row-right"><span class="muted">' + saved + ' / ' + target + ' zł (' + pct + '%)</span>' +
+            '<button type="button" class="btn ghost sm" onclick="deleteGoal(' + goal.id + ')">×</button></div>' +
+            '</div>' +
+            '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
+            '<div class="form-row" style="margin-bottom:8px">' +
+            '<input id="gName_' + goal.id + '" value="' + escapeAttr(goal.name) + '" placeholder="' + t('Nazwa celu...', 'Goal name...') + '" />' +
+            '<input id="gTarget_' + goal.id + '" type="number" min="0" step="0.01" value="' + (target || '') + '" placeholder="' + t('Kwota celu...', 'Target...') + '" />' +
+            '<button type="button" class="btn ghost sm" onclick="updateGoal(' + goal.id + ')">' + t('Zapisz', 'Save') + '</button>' +
+            '</div>' +
+            '<div class="form-row" style="margin-bottom:0">' +
+            '<input id="gAdd_' + goal.id + '" type="number" min="0" step="0.01" placeholder="' + t('Dopłać kwotę...', 'Add amount...') + '" />' +
+            '<button type="button" class="btn gold sm" onclick="addToGoal(' + goal.id + ')">' + t('Dopłać', 'Add') + '</button>' +
+            '<button type="button" class="btn ghost sm" onclick="resetGoalSaved(' + goal.id + ')">' + t('Wyzeruj', 'Reset') + '</button>' +
+            '</div></div>';
+        }
+      } else {
+        goalsHtml = '<p class="muted" style="margin-bottom:10px">' + t('Brak aktywnych celów. Dodaj pierwszy cel poniżej.', 'No active goals yet. Add one below.') + '</p>';
+      }
 
       var catOpts = '';
       for (var c = 0; c < FIN_CATEGORIES.length; c++) {
@@ -560,22 +611,12 @@
         '</div>' +
 
         '<div class="card">' +
-        '<div class="form-row" style="justify-content:space-between;align-items:center;margin-bottom:4px">' +
-        '<p class="label" style="margin:0">' + goalTitle + '</p>' +
-        '<span class="muted">' + saved + ' / ' + target + ' zł (' + pct + '%)</span>' +
-        '</div>' +
-        '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
-        '<div class="form-row">' +
-        '<input id="goalName" value="' + (state.savingsGoalName || '').replace(/"/g, '&quot;') + '" placeholder="' + t('Nazwa celu...', 'Goal name...') + '" />' +
-        '<input id="goalTarget" type="number" min="0" step="0.01" value="' + (target || '') + '" placeholder="' + t('Kwota celu...', 'Target amount...') + '" />' +
-        '</div>' +
-        '<div class="form-row">' +
-        '<button type="button" class="btn ghost sm" onclick="saveGoal()">' + t('Zapisz cel', 'Save goal') + '</button>' +
-        '<button type="button" class="btn ghost sm" onclick="resetSavings()">' + t('Wyzeruj cel', 'Reset goal') + '</button>' +
-        '</div>' +
-        '<div class="form-row" style="margin-bottom:0">' +
-        '<input id="savAdd" type="number" min="0" step="0.01" placeholder="' + t('Dopłać kwotę...', 'Add amount...') + '" />' +
-        '<button type="button" class="btn gold sm" onclick="addSavings()">' + t('Dopłać', 'Add') + '</button>' +
+        '<p class="label">' + t('Cele oszczędnościowe', 'Savings goals') + '</p>' +
+        goalsHtml +
+        '<div class="form-row" style="margin-top:12px;margin-bottom:0">' +
+        '<input id="newGoalName" placeholder="' + t('Nowy cel...', 'New goal...') + '" />' +
+        '<input id="newGoalTarget" type="number" min="0" step="0.01" placeholder="' + t('Kwota celu...', 'Target...') + '" />' +
+        '<button type="button" class="btn gold sm" onclick="addGoal()">' + t('Dodaj cel', 'Add goal') + '</button>' +
         '</div></div>' +
 
         '<div class="card"><p class="label">' + t('Historia', 'History') + '</p>' + rows + '</div>';
@@ -610,28 +651,62 @@
       save(); render();
     }
 
-    function saveGoal() {
-      var nameEl = document.getElementById('goalName');
-      var targetEl = document.getElementById('goalTarget');
-      state.savingsGoalName = nameEl ? nameEl.value.trim() : '';
-      var target = targetEl ? Number(targetEl.value) : 0;
-      state.savingsGoalTarget = (!isNaN(target) && target > 0) ? target : 0;
+    function addGoal() {
+      var nameEl = document.getElementById('newGoalName');
+      var targetEl = document.getElementById('newGoalTarget');
+      if (!nameEl || !targetEl) return;
+      var name = nameEl.value.trim();
+      var target = Number(targetEl.value);
+      if (!name || !target || target <= 0) return;
+      if (!Array.isArray(state.goals)) state.goals = [];
+      state.goals.push({ id: Date.now(), name: name, target: target, saved: 0 });
       save(); render();
     }
 
-    function resetSavings() {
-      state.savingsGoalName = '';
-      state.savingsGoalTarget = 0;
-      state.savingsSaved = 0;
+    function updateGoal(id) {
+      var nameEl = document.getElementById('gName_' + id);
+      var targetEl = document.getElementById('gTarget_' + id);
+      for (var i = 0; i < state.goals.length; i++) {
+        if (state.goals[i].id === id) {
+          state.goals[i].name = nameEl ? nameEl.value.trim() : state.goals[i].name;
+          var tVal = targetEl ? Number(targetEl.value) : 0;
+          state.goals[i].target = (!isNaN(tVal) && tVal > 0) ? tVal : 0;
+          break;
+        }
+      }
       save(); render();
     }
 
-    function addSavings() {
-      var el = document.getElementById('savAdd');
+    function addToGoal(id) {
+      var el = document.getElementById('gAdd_' + id);
       if (!el) return;
       var add = Number(el.value);
       if (!add || add <= 0) return;
-      state.savingsSaved = (Number(state.savingsSaved) || 0) + add;
+      for (var i = 0; i < state.goals.length; i++) {
+        if (state.goals[i].id === id) {
+          state.goals[i].saved = (Number(state.goals[i].saved) || 0) + add;
+          break;
+        }
+      }
+      save(); render();
+    }
+
+    function resetGoalSaved(id) {
+      for (var i = 0; i < state.goals.length; i++) {
+        if (state.goals[i].id === id) {
+          state.goals[i].saved = 0;
+          break;
+        }
+      }
+      save(); render();
+    }
+
+    function deleteGoal(id) {
+      var next = [];
+      for (var i = 0; i < state.goals.length; i++) {
+        if (state.goals[i].id !== id) next.push(state.goals[i]);
+      }
+      state.goals = next;
       save(); render();
     }
 
