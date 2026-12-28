@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Armonía" />
-  <link rel="apple-touch-icon" href="icon.jpg?v=29" />
+  <link rel="apple-touch-icon" href="icon.jpg?v=30" />
   <title>Armonía</title>
   <style>
     :root {
@@ -458,7 +458,7 @@
       }
     });
 
-    var STORAGE_KEY = 'armonia_pwa_v26';
+    var STORAGE_KEY = 'armonia_pwa_v27';
     var QUOTES = [
       '„Spokój zaczyna się tam, gdzie przestajesz spieszyć się z samym sobą.”',
       '„Małe kroki powtarzane codziennie budują trwałą równowagę.”',
@@ -593,23 +593,7 @@
       shoppingList: [],
       calorieLog: [],
       calorieLogDate: todayDateLabel(),
-      workouts: [
-        {
-          id: 1,
-          title: 'Mobilność poranna',
-          minutes: 10,
-          exercises: [
-            { id: 101, name: 'Krążenia barków', detail: '2 × 12' },
-            { id: 102, name: 'Koci grzbiet', detail: '2 × 10' }
-          ]
-        },
-        {
-          id: 2,
-          title: 'Spacer',
-          minutes: 30,
-          exercises: []
-        }
-      ],
+      workouts: [],
       workoutHistory: [],
       moveMonth: currentMonthKey(),
       selectedMoveDate: todayDateLabel(),
@@ -623,6 +607,7 @@
 
     try {
       var saved = localStorage.getItem(STORAGE_KEY)
+        || localStorage.getItem('armonia_pwa_v26')
         || localStorage.getItem('armonia_pwa_v25')
         || localStorage.getItem('armonia_pwa_v24')
         || localStorage.getItem('armonia_pwa_v23')
