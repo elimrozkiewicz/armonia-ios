@@ -1,630 +1,2327 @@
-
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>STONFY</title>
-  <meta name="theme-color" content="#0b1930" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#143b2a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="STONFY" />
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="apple-touch-icon" href="./logo.jpg" />
+  <meta name="apple-mobile-web-app-title" content="Armonía" />
+  <link rel="apple-touch-icon" href="icon.jpg?v=30" />
+  <title>Armonía</title>
   <style>
     :root {
-      --bg-ice: #e8f2fc;
-      --bg-ice-2: #d8e9fa;
-      --navy: #0b1930;
-      --navy-2: #142a4c;
-      --gold: #d4af5a;
-      --gold-soft: rgba(212, 175, 90, 0.22);
-      --card: rgba(255, 255, 255, 0.86);
-      --text: #0b1930;
-      --muted: #4d6480;
-      --border: rgba(11, 25, 48, 0.12);
+      --bg: #f4f7f5;
+      --surface: #ffffff;
+      --surface-soft: #edf2ef;
+      --ink: #1b2822;
+      --muted: #65766e;
+      --forest: #143b2a;
+      --gold: #d6b263;
+      --gold-deep: #a9863d;
+      --line: rgba(27, 40, 34, 0.1);
     }
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: linear-gradient(180deg, var(--bg-ice) 0%, var(--bg-ice-2) 100%);
-      color: var(--text);
-      min-height: 100dvh;
-      padding-bottom: calc(78px + env(safe-area-inset-bottom));
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding-bottom: calc(36px + env(safe-area-inset-bottom));
     }
-    .topbar {
-      position: sticky; top: 0; z-index: 20;
-      display: flex; align-items: center; justify-content: space-between;
-      padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
-      background: var(--navy);
-      border-bottom: 1px solid rgba(212, 175, 90, 0.35);
+    header.topbar {
+      position: relative;
+      z-index: 30;
+      background: var(--forest);
+      padding: max(34px, calc(env(safe-area-inset-top) + 6px)) 16px 12px;
+      display: grid;
+      grid-template-columns: 38px 1fr 38px;
+      align-items: center;
+      gap: 8px;
     }
     .icon-btn {
-      width: 40px; height: 40px; border-radius: 12px;
-      border: 1px solid rgba(212, 175, 90, 0.45);
-      background: var(--navy-2); color: var(--gold);
-      font-size: 18px; cursor: pointer;
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      border: 1px solid rgba(214, 178, 99, 0.35);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--gold);
+      font-size: 17px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
     }
-    .brand {
-      display: flex; align-items: center; justify-content: center;
+    .brand-title {
+      margin: 0;
+      text-align: center;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 23px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      color: var(--gold);
     }
-    .brand img {
-      height: 40px; width: 40px; border-radius: 12px;
-      object-fit: cover; border: 1px solid rgba(212, 175, 90, 0.7);
-    }
-    .container { max-width: 680px; margin: 0 auto; padding: 14px; display: grid; gap: 14px; }
-    .card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 20px; padding: 16px;
-      box-shadow: 0 8px 24px rgba(11, 25, 48, 0.06);
-    }
-    .card-navy { background: linear-gradient(145deg, var(--navy) 0%, var(--navy-2) 100%); color: #f6f9ff; border: 1px solid rgba(212, 175, 90, 0.45); }
-    h1, h2, h3 { margin: 0 0 8px; }
-    .muted { color: var(--muted); font-size: 14px; }
-    .card-navy .muted { color: rgba(246, 249, 255, 0.78); }
-    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
-    .chip {
-      border: 1px solid var(--gold); background: transparent; color: #f6f9ff;
-      padding: 8px 12px; border-radius: 999px; font-size: 13px; cursor: pointer;
-    }
-    .chip.active { background: var(--gold); color: var(--navy); font-weight: 700; }
-    .modal .chip { color: var(--navy); padding: 5px 10px; font-size: 12px; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .stat-big { font-size: 32px; font-weight: 800; color: var(--gold); line-height: 1.1; }
-    .moon-icon { font-size: 40px; line-height: 1.1; margin: 4px 0; }
-    .list { display: grid; gap: 10px; }
-    .item {
-      display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
-      padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,0.75);
-      border: 1px solid var(--border);
-    }
-    .card-navy .item { background: rgba(255,255,255,0.08); border-color: rgba(212,175,90,0.28); align-items: center; }
-    .badge {
-      display: inline-block; padding: 3px 9px; border-radius: 999px;
-      font-size: 12px; background: var(--gold-soft); color: var(--navy); font-weight: 600;
-    }
-    .card-navy .badge { background: rgba(212, 175, 90, 0.24); color: #f7e3a8; }
-    .btn {
-      border: none; border-radius: 12px; padding: 10px 14px; font-weight: 600; cursor: pointer;
-      background: var(--navy); color: var(--gold); border: 1px solid rgba(212,175,90,0.45);
-    }
-    .btn-gold { background: var(--gold); color: var(--navy); border: none; }
-    .btn-danger { background: #7f1d1d; color: #fff; border: none; }
-    input, select, textarea {
-      width: 100%; padding: 10px 12px; border-radius: 12px;
-      border: 1px solid var(--border); background: #fff; font: inherit; margin-bottom: 10px;
-    }
-    .card-navy select, .card-navy input {
-      background: var(--navy-2); color: #fff; border-color: rgba(212, 175, 90, 0.65);
-      margin-bottom: 12px;
-    }
-    .card-navy input::placeholder { color: rgba(246, 249, 255, 0.55); }
-    .drawer-backdrop {
-      position: fixed; inset: 0; background: rgba(11,25,48,0.45); display: none; z-index: 40;
-    }
-    .drawer-backdrop.open { display: block; }
     .drawer {
-      position: fixed; top: 0; left: 0; bottom: 0; width: 270px;
-      background: var(--navy); color: #fff; padding: 24px 16px; display: grid; gap: 8px; align-content: start;
+      display: none;
+      background: #103123;
+      border-bottom: 1px solid rgba(214, 178, 99, 0.25);
+      padding: 12px 16px;
     }
-    .drawer button {
-      text-align: left; background: transparent; color: #fff; border: 1px solid rgba(212,175,90,0.25);
-      padding: 12px 14px; border-radius: 12px; font-size: 15px; cursor: pointer;
+    .drawer.open { display: block; }
+    .drawer-list { display: flex; flex-direction: column; gap: 7px; }
+    .cat-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(214, 178, 99, 0.25);
+      color: #f4f7f5;
+      border-radius: 12px;
+      padding: 11px 14px;
+      text-align: left;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
     }
-    .tabbar {
-      position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
-      display: grid; grid-template-columns: repeat(3, 1fr);
-      background: var(--navy); border-top: 1px solid rgba(212,175,90,0.35);
-      padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+    .cat-btn.active {
+      background: rgba(214, 178, 99, 0.18);
+      border-color: var(--gold);
+      color: var(--gold);
+      font-weight: 600;
     }
-    .tab {
-      background: transparent; border: none; color: rgba(255,255,255,0.7);
-      display: grid; justify-items: center; gap: 4px; font-size: 11px; cursor: pointer; padding: 4px;
+    main { max-width: 640px; margin: 0 auto; padding: 14px 16px 16px; }
+    .card {
+      background: var(--surface);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+      border: 1px solid var(--line);
     }
-    .tab svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-    .tab.active { color: var(--gold); font-weight: 700; }
-    .modal {
-      position: fixed; inset: 0; background: rgba(11,25,48,0.55); display: none;
-      align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    .label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin: 0 0 8px;
     }
-    .modal.open { display: flex; }
-    .modal-box { width: 100%; max-width: 480px; max-height: 88dvh; overflow: auto; }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; }
-    .field-line { margin-top: 4px; font-size: 14px; color: var(--muted); }
-    .field-line strong { color: var(--text); }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--forest);
+    }
+    .metric-box {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      padding: 11px 12px;
+      margin-bottom: 8px;
+    }
+    .metric-box:last-child { margin-bottom: 0; }
+    .metric-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .metric-title { font-size: 13px; font-weight: 700; color: var(--forest); }
+    .metric-val { font-size: 16px; font-weight: 700; color: var(--gold-deep); }
+    .metric-desc { font-size: 12px; color: var(--muted); line-height: 1.4; margin: 0; }
+    .quote-text {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 17px;
+      line-height: 1.45;
+      color: var(--ink);
+    }
+    .quote-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      gap: 8px;
+    }
+    .water-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .val { font-size: 26px; font-weight: 600; color: var(--forest); margin: 2px 0 0; }
+    .mini-stat {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+    }
+    .mini-stat strong { display: block; font-size: 15px; color: var(--forest); margin-top: 2px; }
+    .counter-btns { display: flex; gap: 8px; }
+    .btn {
+      background: var(--forest);
+      color: #fff;
+      border: 0;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 14px;
+      cursor: pointer;
+      width: 100%;
+    }
+    .btn.gold { background: var(--gold-deep); }
+    .btn.ghost { background: var(--surface-soft); color: var(--forest); }
+    .btn.active-pill { background: var(--forest); color: var(--gold); font-weight: 600; }
+    .btn.sm { width: auto; padding: 7px 12px; font-size: 12px; border-radius: 999px; }
+    .btn.sq { width: 44px; height: 40px; padding: 0; font-size: 19px; font-weight: 600; border-radius: 11px; }
+    .form-row { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .form-row input, .form-row select { flex: 1 1 110px; margin: 0; }
+    input, select {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      font-size: 14px;
+      background: var(--bg);
+      color: var(--ink);
+    }
+    .progress-track {
+      height: 10px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      overflow: hidden;
+      margin: 8px 0 10px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--forest), var(--gold-deep));
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+    .goal-box {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .goal-box:last-child { margin-bottom: 0; }
+    .goal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .chip-tag {
+      display: inline-block;
+      font-size: 11px;
+      color: var(--forest);
+      background: var(--surface-soft);
+      border-radius: 999px;
+      padding: 2px 8px;
+      margin-left: 6px;
+    }
+    .week-scroll {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+      -webkit-overflow-scrolling: touch;
+      scroll-snap-type: x proximity;
+    }
+    .day-col {
+      flex: 0 0 128px;
+      min-height: 112px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      cursor: pointer;
+      scroll-snap-align: start;
+    }
+    .day-col.active {
+      border-color: var(--forest);
+      background: #edf3ef;
+      box-shadow: 0 0 0 1px var(--forest) inset;
+    }
+    .day-col-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 5px;
+    }
+    .day-col-name { font-size: 12px; font-weight: 700; color: var(--forest); }
+    .day-col-date { font-size: 11px; color: var(--muted); }
+    .ev-chip {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 5px 6px;
+      font-size: 11px;
+      line-height: 1.3;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 4px;
+    }
+    .ev-chip-time { color: var(--gold-deep); font-weight: 700; display: block; font-variant-numeric: tabular-nums; }
+    .ev-del { border: 0; background: transparent; color: var(--muted); font-size: 13px; line-height: 1; padding: 0 2px; cursor: pointer; }
+    .ev-empty { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .add-panel { background: var(--bg); border: 1px dashed rgba(20, 59, 42, 0.25); border-radius: 13px; padding: 10px; }
+    .add-panel-title { font-size: 12px; font-weight: 600; color: var(--forest); margin: 0 0 8px; }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--line);
+      gap: 10px;
+      font-size: 14px;
+    }
+    .row:last-child { border-bottom: 0; padding-bottom: 0; }
+    .row-right { display: flex; align-items: center; gap: 8px; }
+    .muted { color: var(--muted); font-size: 13px; margin: 0; }
+    .med-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .diet-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .day-pills {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 10px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .day-pill {
+      flex: 0 0 auto;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--forest);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .day-pill.active {
+      background: var(--forest);
+      border-color: var(--forest);
+      color: var(--gold);
+    }
+    .breath-box {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px 14px;
+      text-align: center;
+      margin: 12px 0;
+    }
+    .breath-counter {
+      font-size: 46px;
+      font-weight: 300;
+      color: var(--forest);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+    .breath-phase { font-size: 16px; font-weight: 600; color: var(--gold-deep); margin-top: 6px; }
+    .prompt-box {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      padding: 11px 12px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .check-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--forest);
+      background: var(--surface);
+      color: var(--forest);
+      font-weight: 700;
+      cursor: pointer;
+      flex: 0 0 28px;
+    }
+    .check-btn.done {
+      background: var(--forest);
+      color: var(--gold);
+    }
+    .ex-list {
+      margin: 8px 0 10px;
+      padding-left: 4px;
+    }
+    .ex-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 0;
+      font-size: 13px;
+      border-bottom: 1px dashed var(--line);
+      gap: 8px;
+    }
+    .ex-row:last-child { border-bottom: 0; }
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+      text-align: center;
+    }
+    .cal-dow {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      padding-bottom: 4px;
+    }
+    .cal-day {
+      min-height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 4px 2px;
+    }
+    .cal-day.empty {
+      border-color: transparent;
+      background: transparent;
+      cursor: default;
+    }
+    .cal-day.has-workout {
+      background: #e6efe9;
+      border-color: var(--forest);
+      color: var(--forest);
+    }
+    .cal-day.selected {
+      background: var(--forest);
+      border-color: var(--forest);
+      color: var(--gold);
+    }
+    .cal-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--gold-deep);
+    }
+    .cal-day.selected .cal-dot { background: var(--gold); }
   </style>
 </head>
 <body>
   <header class="topbar">
-    <button class="icon-btn" id="menuBtn" aria-label="Menu">☰</button>
-    <div class="brand">
-      <img src="./logo.jpg" alt="STONFY" />
-    </div>
-    <button class="icon-btn" id="settingsBtn" aria-label="Ustawienia">⚙</button>
+    <button class="icon-btn" type="button" onclick="toggleDrawer()">☰</button>
+    <h1 class="brand-title">Armonía</h1>
+    <button class="icon-btn" type="button" onclick="go('settings')">⚙</button>
   </header>
 
-  <div class="drawer-backdrop" id="drawerBackdrop">
-    <nav class="drawer">
-      <div style="color:#d4af5a;font-weight:700;letter-spacing:.12em;margin-bottom:8px;">STONFY</div>
-      <button data-tab="home">Strona główna</button>
-      <button data-tab="jewelry">Moja biżuteria</button>
-      <button data-tab="stones">Encyklopedia kamieni</button>
-    </nav>
+  <div id="drawer" class="drawer">
+    <div class="drawer-list">
+      <button class="cat-btn" data-s="home" onclick="pick('home')"><span>Start</span><span>›</span></button>
+      <button class="cat-btn" data-s="finances" onclick="pick('finances')"><span>Finanse</span><span>›</span></button>
+      <button class="cat-btn" data-s="meditation" onclick="pick('meditation')"><span>Medytacja</span><span>›</span></button>
+      <button class="cat-btn" data-s="habits" onclick="pick('habits')"><span>Nawyki i rutyny</span><span>›</span></button>
+      <button class="cat-btn" data-s="diet" onclick="pick('diet')"><span>Dieta</span><span>›</span></button>
+      <button class="cat-btn" data-s="movement" onclick="pick('movement')"><span>Ruch</span><span>›</span></button>
+    </div>
   </div>
 
-  <main class="container" id="app"></main>
-
-  <div class="modal" id="modal">
-    <div class="card modal-box" id="modalContent"></div>
-  </div>
-
-  <nav class="tabbar">
-    <button class="tab active" data-tab="home" aria-label="Start">
-      <svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9.5 20v-6h5v6"/></svg>
-      <span>Start</span>
-    </button>
-    <button class="tab" data-tab="jewelry" aria-label="Biżuteria">
-      <svg viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 12L2 9l4-6z"/><path d="M2 9h20"/><path d="M10 3l-2 6 4 12 4-12-2-6"/></svg>
-      <span>Biżuteria</span>
-    </button>
-    <button class="tab" data-tab="stones" aria-label="Kamienie">
-      <svg viewBox="0 0 24 24"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H12v17H4.5A2.5 2.5 0 0 0 2 22V5.5z"/><path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H12v17h7.5a2.5 2.5 0 0 1 2.5 2V5.5z"/></svg>
-      <span>Kamienie</span>
-    </button>
-  </nav>
+  <main id="app">
+    <div class="card"><p class="label">Ładowanie</p><p class="muted">Uruchamianie widoku...</p></div>
+  </main>
 
   <script>
-    const STORAGE_KEY = 'stonfy_data_v4';
-    const collator = new Intl.Collator('pl', { sensitivity: 'base' });
-    const INTENTIONS = [
-      'Przebaczenie', 'Czułość', 'Obfitość', 'Uziemienie', 'Spokój', 'Intuicja',
-      'Prawda', 'Rytm', 'Klarowność', 'Harmonia', 'Odwaga', 'Transformacja',
-      'Witalność', 'Wytrwałość', 'Siła', 'Stabilność', 'Ukojenie', 'Kreatywność',
-      'Ochrona', 'Skupienie', 'Wytrzymałość', 'Radość', 'Wyobraźnia', 'Cisza',
-      'Przemiana', 'Empatia', 'Dystans', 'Jasność', 'Porządek', 'Oczyszczanie',
-      'Przebudzenie', 'Impuls'
-    ].sort((a, b) => collator.compare(a, b));
+    window.addEventListener('error', function (e) {
+      var app = document.getElementById('app');
+      if (app) {
+        app.innerHTML = '<div class="card"><p class="label">Błąd skryptu</p><p class="muted">' + (e.message || 'Nieznany błąd') + '</p></div>';
+      }
+    });
 
-    const DEFAULT_DATA = {
-      stones: [
-        { id: 'rodonit', name: 'Rodonit', color: 'Różowy, malinowy z czarnymi żyłkami', intentions: ['Przebaczenie'], care: 'Letnia woda z łagodnym mydłem lub dym szałwii; światło księżyca (bez ostrego słońca i chemii).', desc: 'Kamień równowagi emocjonalnej i miłości bezwarunkowej; pomaga goić dawne rany i wspiera cierpliwość.' },
-        { id: 'kwarc-rozowy', name: 'Kwarc różowy', color: 'Jasnoróżowy, pudrowy, mleczny', intentions: ['Czułość'], care: 'Dym szałwii, dźwięk lub światło księżyca (długie słońce może go wyblaknąć).', desc: 'Klasyczny kamień serca: łagodzi napięcia, uczy empatii i buduje poczucie bezpieczeństwa w relacjach.' },
-        { id: 'szmaragd', name: 'Szmaragd', color: 'Intensywnie zielony, szmaragdowy', intentions: ['Obfitość'], care: 'Delikatne przetarcie wilgotną ściereczką; unikać wody, ultradźwięków i chemikaliów (często olejowany).', desc: 'Kamień mądrości, intuicji i wzrostu; kojarzony z harmonią umysłu, wiernością i pomyślnością.' },
-        { id: 'kwarc-dymny', name: 'Kwarc dymny', color: 'Dymny brąz, szarość, przydymiony beż', intentions: ['Uziemienie'], care: 'Krótka letnia woda, dym lub ziemia; ładować przy świetle dziennym/księżycowym.', desc: 'Pomaga „zejść z głowy do ciała”, rozprasza gonitwę myśli i ułatwia praktyczne decyzje.' },
-        { id: 'larimar', name: 'Larimar', color: 'Błękitny, turkusowy z białym rysunkiem', intentions: ['Spokój'], care: 'Dym, selenit lub krótkie opłukanie (nie moczyć długo; wrażliwy na słońce i kwasy).', desc: 'Rzadki kamień z Dominikany kojarzony z wodą i niebem; wspiera łagodną komunikację i wyciszenie.' },
-        { id: 'prechnit', name: 'Prechnit', color: 'Jasnozielony, żółtozielony, półprzezroczysty', intentions: ['Intuicja'], care: 'Dym, dźwięk lub krótka letnia woda; ładować w łagodnym świetle księżyca.', desc: 'Kamień subtelnego wglądu i porządkowania przestrzeni; pomaga odróżnić wewnętrzny głos od lęku.' },
-        { id: 'lapis-lazuli', name: 'Lapis lazuli', color: 'Głęboki ultramarynowy z plamkami pirytu', intentions: ['Prawda'], care: 'Sucha ściereczka, dym lub selenit; unikać wody, soli i chemikaliów (porowaty i miękki).', desc: 'Historyczny kamień mędrców i skrybów; sprzyja jasnemu wysławianiu się, analizie i autentyczności.' },
-        { id: 'kamien-ksiezycowy', name: 'Kamień księżycowy', color: 'Mlecznobiały z błękitną lub tęczową poświatą', intentions: ['Rytm'], care: 'Dym lub selenit; ładować w świetle księżyca (unikać szoku termicznego).', desc: 'Kamień cykli, emocji i wrażliwości; pomaga przyjmować zmiany bez nadmiernego napięcia.' },
-        { id: 'krysztal-gorski', name: 'Kryształ górski', color: 'Bezbarwny, przejrzysty, lodowy', intentions: ['Klarowność'], care: 'Letnia woda, dym lub światło słoneczne (uważać na efekt soczewki przy przedmiotach łatwopalnych).', desc: 'Uniwersalny wzmacniacz intencji i koncentracji; świetnie współgra z innymi kamieniami w zestawie.' },
-        { id: 'jadeit', name: 'Jadeit', color: 'Zielony, seledynowy (bywa też biały, lawendowy)', intentions: ['Harmonia'], care: 'Letnia woda z odrobiną łagodnego mydła lub dym; unikać silnych kwasów.', desc: 'Ceniony od wieków kamień umiaru, długowieczności i spokoju; wspiera etyczne wybory i cierpliwość.' },
-        { id: 'piryt', name: 'Piryt', color: 'Mosiężny, złocisty, metaliczny', intentions: ['Odwaga'], care: 'Na sucho: dym, dźwięk lub pędzelek; nie moczyć (w kontakcie z wodą może utleniać się i rdzewieć).', desc: '„Kamień kupców” o wyrazistej energii; wspiera pewność siebie, inicjatywę i konsekwencję w działaniu.' },
-        { id: 'czaroit', name: 'Czaroit', color: 'Fioletowy z perłowo-białymi i czarnymi smugami', intentions: ['Transformacja'], care: 'Dym, dźwięk lub delikatne przetarcie na sucho; unikać wody, soli i uderzeń.', desc: 'Kamień akceptacji zmian i odpuszczania kontroli; pomaga zamienić opór w gotowość na nowe.' },
-        { id: 'cytryn', name: 'Cytryn', color: 'Złocisty, miodowy, cytrynowo-żółty', intentions: ['Witalność'], care: 'Dym, dźwięk lub krótka letnia woda; ładować w porannym świetle (naturalny bywa wrażliwy na ostre słońce).', desc: 'Kojarzony ze słońcem i optymizmem; dodaje energii do projektów, kreatywności i poczucia własnej wartości.' },
-        { id: 'onyks', name: 'Onyks', color: 'Głęboka czerń (często z jasnym pasmem)', intentions: ['Wytrwałość'], care: 'Dym, dźwięk lub letnia woda; unikać agresywnych detergentów.', desc: 'Kamień dyscypliny i samokontroli; pomaga utrzymać kurs mimo zmęczenia i rozpraszaczy.' },
-        { id: 'lawa', name: 'Lawa', color: 'Ciemnoszara lub czarna, porowata', intentions: ['Siła'], care: 'Letnia woda (można też używać do olejków eterycznych), dym; unikać silnego szorowania.', desc: 'Wulkaniczna surowość i zakorzenienie; wspiera regenerację po trudnych okresach oraz odwagę startu.' },
-        { id: 'hematyt', name: 'Hematyt', color: 'Stalowoszary, lustrzany, metaliczny', intentions: ['Stabilność'], care: 'Krótkie przetarcie lub dym; nie moczyć długo i nie stosować soli (może korodować).', desc: 'Silnie uziemiający minerał o chłodnym połysku; pomaga zebrać rozproszoną uwagę i zachować dystans.' },
-        { id: 'ametyst', name: 'Ametyst', color: 'Fioletowy, wrzosowy, liliowy', intentions: ['Ukojenie'], care: 'Dym, dźwięk lub światło księżyca; unikać długiego słońca (szybko traci barwę).', desc: 'Kamień wyciszenia umysłu, medytacji i higieny snu; pomaga zatrzymać „nadgodziny” w myślach.' },
-        { id: 'turmalin-kolorowy', name: 'Turmalin kolorowy', color: 'Wielobarwny (róż, zieleń, czerń, błękit)', intentions: ['Kreatywność'], care: 'Letnia woda, dym lub dźwięk; unikać wysokich temperatur i ultradźwięków.', desc: 'Łączy różne aspekty osobowości; wspiera elastyczność, otwartość na inspiracje i poczucie humoru.' },
-        { id: 'czarny-turmalin', name: 'Czarny turmalin', color: 'Kruczoczarny, matowy lub lekko połyskujący', intentions: ['Ochrona'], care: 'Dym, dźwięk, sól pośrednia (w miseczce) lub krótka woda; dobrze znosi codzienne noszenie.', desc: 'Jeden z najpopularniejszych kamieni do wyznaczania granic; pomaga „odciąć” cudze emocje i hałas.' },
-        { id: 'tygryse-oko', name: 'Tygrysie oko', color: 'Złocisto-brązowe z jedwabistym połyskiem', intentions: ['Skupienie'], care: 'Letnia woda, dym lub światło dzienne; unikać ostrych chemikaliów.', desc: 'Łączy intuicję z pragmatyzmem; wspiera spostrzegawczość, odwagę i trzeźwą ocenę sytuacji.' },
-        { id: 'czerwony-agat', name: 'Czerwony agat', color: 'Ceglasty, bordowy, pasmowy', intentions: ['Wytrzymałość'], care: 'Letnia woda, dym lub światło księżyca; unikać skrajnych temperatur.', desc: 'Łagodniejszy kuzyn karneolu; daje stabilną energię do długich procesów i buduje poczucie zakorzenienia.' },
-        { id: 'kamien-sloneczny', name: 'Kamień słoneczny', color: 'Miodowo-pomarańczowy z iskrzącym aventuryzmem', intentions: ['Radość'], care: 'Dym, dźwięk lub łagodne światło dzienne; unikać kwasów i szoku termicznego.', desc: 'Rozświetla nastrój, wspiera samodzielność i pomaga odzyskać lekkość po okresie przeciążenia.' },
-        { id: 'opal', name: 'Opal', color: 'Mleczny, szary lub ciemny z grą barw', intentions: ['Wyobraźnia'], care: 'Dym lub bardzo delikatne przetarcie; nie moczyć, nie suszyć i nie wystawiać na słońce (zawiera wodę).', desc: 'Kamień natchnienia i emocjonalnego wyczulenia; wymaga najdelikatniejszego traktowania ze wszystkich.' },
-        { id: 'agat-bialy', name: 'Agat biały', color: 'Mlecznobiały, półprzezroczysty, pasmowy', intentions: ['Cisza'], care: 'Dym, dźwięk lub letnia woda; ładować w świetle księżyca.', desc: 'Wprowadza miękki, neutralny spokój; pomaga wyczyścić mentalny szum przed ważną rozmową.' },
-        { id: 'malachit', name: 'Malachit', color: 'Szmaragdowo-szmaragdowe kręgi i prążki', intentions: ['Przemiana'], care: 'Dym lub sucha ściereczka; nie moczyć, nie używać soli ani eliksirów (może uwalniać toksyczne związki miedzi).', desc: 'Intensywny kamień przełomów i szczerości wobec siebie; wymaga ostrożnej pielęgnacji.' },
-        { id: 'jaspis-rozowy', name: 'Jaspis różowy', color: 'Brudny róż, łososiowy z żyłkami', intentions: ['Empatia'], care: 'Letnia woda, dym lub światło księżyca; unikać żrących środków.', desc: 'Powolny, kojący kamień wsparcia w relacjach; pomaga budować zaufanie bez pośpiechu.' },
-        { id: 'jaspis-szary', name: 'Jaspis szary', color: 'Szary, stalowy, czasem z wzorem', intentions: ['Dystans'], care: 'Letnia woda, dym lub ziemia; łatwy w codziennej pielęgnacji.', desc: 'Wspiera chłodną ocenę faktów, cierpliwość i wyciszenie w momentach napięcia.' },
-        { id: 'akwamaryn', name: 'Akwamaryn', color: 'Jasnobłękitny, wodny, przejrzysty', intentions: ['Jasność'], care: 'Letnia woda, dym lub światło księżyca; unikać długiego ostrego słońca.', desc: 'Kamień spokojnego wyrażania myśli; pomaga łagodzić napięcie w rozmowach i zachować lekkość.' },
-        { id: 'fluoryt', name: 'Fluoryt', color: 'Fioletowo-zielony, pasmowy, szklisty', intentions: ['Porządek'], care: 'Dym lub dźwięk; unikać wody, soli i słońca (jest miękki, łupliwy i łatwo traci kolor).', desc: '„Kamień porządku na biurku” — porządkuje notatki, wątki i pomaga w nauce.' },
-        { id: 'selenit', name: 'Selenit', color: 'Biały, perłowy, włóknisty', intentions: ['Oczyszczanie'], care: 'Wyłącznie na sucho (dym, pędzelek); bezwzględnie nie moczyć (rozpuszcza się w wodzie).', desc: 'Świetny jako podstawka do oczyszczania innych kamieni; wnosi lekkość i wyciszenie.' },
-        { id: 'labradoryt', name: 'Labradoryt', color: 'Ciemnoszary z niebiesko-zielono-złotym błyskiem', intentions: ['Przebudzenie'], care: 'Dym, dźwięk lub światło księżyca; unikać uderzeń (ma wyraźną łupliwość).', desc: 'Kamień dla osób pracujących z wyobraźnią i zmianą; chroni przed rozpraszaniem energii.' },
-        { id: 'karneol', name: 'Karneol', color: 'Pomarańczowy, rudy, ciepły', intentions: ['Impuls'], care: 'Letnia woda, dym lub łagodne słońce; unikać gwałtownych zmian temperatury.', desc: 'Pobudza do działania, przełamywania zwlekania i odzyskiwania motywacji.' }
-      ],
-      jewelry: []
+    var STORAGE_KEY = 'armonia_pwa_v27';
+    var QUOTES = [
+      '„Spokój zaczyna się tam, gdzie przestajesz spieszyć się z samym sobą.”',
+      '„Małe kroki powtarzane codziennie budują trwałą równowagę.”',
+      '„Nie musisz zrobić wszystkiego dziś — wystarczy, że zrobisz kolejny spokojny krok.”',
+      '„Porządek na zewnątrz pomaga uspokoić myśli w środku.”'
+    ];
+    var FIN_CATEGORIES = ['Dom', 'Jedzenie', 'Transport', 'Zdrowie', 'Praca', 'Inne'];
+    var MEAL_TYPES = ['Śniadanie', 'II śniadanie', 'Obiad', 'Podwieczorek', 'Kolacja', 'Przekąska'];
+    var BREATH_METHODS = {
+      '478': {
+        label: '4-7-8',
+        phases: [
+          { key: 'inhale', pl: 'Wdech', en: 'Inhale', sec: 4 },
+          { key: 'hold', pl: 'Zatrzymaj', en: 'Hold', sec: 7 },
+          { key: 'exhale', pl: 'Wydech', en: 'Exhale', sec: 8 }
+        ]
+      },
+      'box': {
+        label: 'Box breathing',
+        phases: [
+          { key: 'inhale', pl: 'Wdech', en: 'Inhale', sec: 4 },
+          { key: 'hold1', pl: 'Zatrzymaj', en: 'Hold', sec: 4 },
+          { key: 'exhale', pl: 'Wydech', en: 'Exhale', sec: 4 },
+          { key: 'hold2', pl: 'Zatrzymaj', en: 'Hold', sec: 4 }
+        ]
+      },
+      '446': {
+        label: '4-4-6',
+        phases: [
+          { key: 'inhale', pl: 'Wdech', en: 'Inhale', sec: 4 },
+          { key: 'hold', pl: 'Zatrzymaj', en: 'Hold', sec: 4 },
+          { key: 'exhale', pl: 'Wydech', en: 'Exhale', sec: 6 }
+        ]
+      }
+    };
+    var GRATITUDE_PROMPTS = [
+      'Za jaką drobną rzecz z dzisiejszego poranka jesteś wdzięczna/wdzięczny?',
+      'Kto ostatnio poprawił Ci nastrój i za co?',
+      'Jaka umiejętność lub cecha pomogła Ci w tym tygodniu?',
+      'Co w Twoim otoczeniu daje Ci dziś najwięcej spokoju?'
+    ];
+
+    function emptyWeekPlan() {
+      return { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
+    }
+
+    function currentMonthKey() {
+      var d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    }
+
+    function shiftMonthKey(monthKey, delta) {
+      var parts = String(monthKey || currentMonthKey()).split('-');
+      var y = parseInt(parts[0], 10);
+      var m = parseInt(parts[1], 10);
+      if (!y || !m) return currentMonthKey();
+      var d = new Date(y, m - 1 + delta, 1);
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    }
+
+    function todayDateLabel() {
+      var d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    function currentWeekStartKey() {
+      var now = new Date();
+      var offset = (now.getDay() + 6) % 7;
+      var mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset);
+      return mon.getFullYear() + '-' + String(mon.getMonth() + 1).padStart(2, '0') + '-' + String(mon.getDate()).padStart(2, '0');
+    }
+
+    function yesterdayDateLabel() {
+      var d = new Date();
+      d.setDate(d.getDate() - 1);
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    function prevMonthKey(monthKey) {
+      return shiftMonthKey(monthKey, -1);
+    }
+
+    function countPlanMeals(plan) {
+      var total = 0;
+      if (!plan || typeof plan !== 'object') return 0;
+      for (var d = 0; d < 7; d++) {
+        if (Array.isArray(plan[d])) total += plan[d].length;
+      }
+      return total;
+    }
+
+    function calcTdee() {
+      var c = state.calc || { sex: 'f', age: 34, weight: 65, height: 168, pal: 1.55 };
+      var bmr = c.sex === 'f'
+        ? (10 * c.weight + 6.25 * c.height - 5 * c.age - 161)
+        : (10 * c.weight + 6.25 * c.height - 5 * c.age + 5);
+      return Math.max(0, Math.round(bmr * (Number(c.pal) || 1.4)));
+    }
+
+    var state = {
+      lang: 'pl',
+      screen: 'home',
+      quoteIdx: 0,
+      selectedDay: null,
+      events: { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] },
+      water: 0,
+      finMonth: currentMonthKey(),
+      goals: [],
+      entries: [],
+      recurringPayments: [],
+      medTab: null,
+      breathMethod: '446',
+      breathRunning: false,
+      breathPhaseIdx: 0,
+      breathSecLeft: 4,
+      audioTracks: [],
+      activeTrackId: null,
+      promptIdx: 0,
+      gratitude: [],
+      manifestations: [],
+      morningRoutine: [],
+      eveningRoutine: [],
+      habits: [],
+      todoList: [],
+      todoDate: todayDateLabel(),
+      dietTab: 'planner',
+      dietDay: (new Date().getDay() + 6) % 7,
+      mealPlanWeekStart: currentWeekStartKey(),
+      mealPlan: emptyWeekPlan(),
+      mealPlanHistory: [],
+      selectedHistoryIdx: null,
+      shoppingList: [],
+      calorieLog: [],
+      calorieLogDate: todayDateLabel(),
+      workouts: [],
+      workoutHistory: [],
+      moveMonth: currentMonthKey(),
+      selectedMoveDate: todayDateLabel(),
+      calc: { sex: 'f', age: 34, weight: 65, height: 168, pal: 1.55, waist: 72, hip: 98 },
+      calcSavedNotice: ''
     };
 
-    let state = loadState();
-    let currentTab = 'home';
-    let todayIntent = '';
-    let situationQuery = '';
-    let jewelryFilter = '';
-    let stoneFilter = '';
+    var runtimeAudioUrls = {};
+    var audioPlayer = null;
+    var breathTicker = null;
 
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(DEFAULT_DATA);
-        const parsed = JSON.parse(raw);
-        return {
-          stones: Array.isArray(parsed.stones) ? parsed.stones : structuredClone(DEFAULT_DATA.stones),
-          jewelry: Array.isArray(parsed.jewelry) ? parsed.jewelry : []
-        };
-      } catch {
-        return structuredClone(DEFAULT_DATA);
+    try {
+      var saved = localStorage.getItem(STORAGE_KEY)
+        || localStorage.getItem('armonia_pwa_v26')
+        || localStorage.getItem('armonia_pwa_v25')
+        || localStorage.getItem('armonia_pwa_v24')
+        || localStorage.getItem('armonia_pwa_v23')
+        || localStorage.getItem('armonia_pwa_v22')
+        || localStorage.getItem('armonia_pwa_v21')
+        || localStorage.getItem('armonia_pwa_v20')
+        || localStorage.getItem('armonia_pwa_v19')
+        || localStorage.getItem('armonia_pwa_v18')
+        || localStorage.getItem('armonia_pwa_v17')
+        || localStorage.getItem('armonia_pwa_v16')
+        || localStorage.getItem('armonia_pwa_v15')
+        || localStorage.getItem('armonia_pwa_v14')
+        || localStorage.getItem('armonia_pwa_v13')
+        || localStorage.getItem('armonia_pwa_v12')
+        || localStorage.getItem('armonia_pwa_v11');
+      if (saved) {
+        var parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object') {
+          for (var k in parsed) {
+            if (Object.prototype.hasOwnProperty.call(parsed, k) && parsed[k] !== undefined) {
+              state[k] = parsed[k];
+            }
+          }
+          if (!Array.isArray(state.goals) || state.goals.length === 0) {
+            if (parsed.savingsGoalName || parsed.savingsGoalTarget || parsed.savingsSaved) {
+              state.goals = [{
+                id: Date.now(),
+                name: parsed.savingsGoalName || 'Cel oszczędnościowy',
+                target: Number(parsed.savingsGoalTarget) || 0,
+                saved: Number(parsed.savingsSaved) || 0
+              }];
+            } else {
+              state.goals = [];
+            }
+          }
+          if (!Array.isArray(state.recurringPayments)) state.recurringPayments = [];
+          if (!Array.isArray(state.audioTracks)) state.audioTracks = [];
+          if (!Array.isArray(state.gratitude)) state.gratitude = [];
+          if (!Array.isArray(state.manifestations)) state.manifestations = [];
+          if (!Array.isArray(state.morningRoutine)) state.morningRoutine = [];
+          if (!Array.isArray(state.eveningRoutine)) state.eveningRoutine = [];
+          if (!Array.isArray(state.habits)) state.habits = [];
+          for (var hi = 0; hi < state.habits.length; hi++) {
+            if (state.habits[hi].lastDoneDate === undefined) state.habits[hi].lastDoneDate = '';
+            if (typeof state.habits[hi].streak !== 'number') state.habits[hi].streak = 0;
+          }
+          if (!Array.isArray(state.todoList)) state.todoList = [];
+          if (!state.mealPlan || typeof state.mealPlan !== 'object') state.mealPlan = emptyWeekPlan();
+          if (!Array.isArray(state.mealPlanHistory)) state.mealPlanHistory = [];
+          if (!Array.isArray(state.shoppingList)) state.shoppingList = [];
+          if (!Array.isArray(state.calorieLog)) state.calorieLog = [];
+          if (!Array.isArray(state.workouts)) state.workouts = [];
+          for (var wi = 0; wi < state.workouts.length; wi++) {
+            if (!Array.isArray(state.workouts[wi].exercises)) state.workouts[wi].exercises = [];
+          }
+          if (!Array.isArray(state.workoutHistory)) state.workoutHistory = [];
+          if (!state.moveMonth) state.moveMonth = currentMonthKey();
+          if (!state.selectedMoveDate) state.selectedMoveDate = todayDateLabel();
+          if (!BREATH_METHODS[state.breathMethod]) state.breathMethod = '446';
+          if (!state.calc || typeof state.calc !== 'object') {
+            state.calc = { sex: 'f', age: 34, weight: 65, height: 168, pal: 1.55, waist: 72, hip: 98 };
+          }
+          state.breathRunning = false;
+          state.medTab = null;
+          state.calcSavedNotice = '';
+        }
       }
+    } catch (e) {}
+
+    function ensureDailyResets() {
+      var today = todayDateLabel();
+      var thisWeek = currentWeekStartKey();
+      var changed = false;
+
+      if (state.todoDate !== today) {
+        state.todoList = [];
+        state.todoDate = today;
+        changed = true;
+      }
+
+      if (state.calorieLogDate !== today) {
+        state.calorieLog = [];
+        state.calorieLogDate = today;
+        changed = true;
+      }
+
+      if (!state.mealPlanWeekStart) {
+        state.mealPlanWeekStart = thisWeek;
+        changed = true;
+      } else if (state.mealPlanWeekStart !== thisWeek) {
+        if (countPlanMeals(state.mealPlan) > 0) {
+          state.mealPlanHistory.unshift({
+            weekStart: state.mealPlanWeekStart,
+            plan: JSON.parse(JSON.stringify(state.mealPlan))
+          });
+        }
+        state.mealPlan = emptyWeekPlan();
+        state.mealPlanWeekStart = thisWeek;
+        state.selectedHistoryIdx = null;
+        changed = true;
+      }
+
+      if (changed) save();
     }
 
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    function save() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
     }
-
-    function moonPhaseInfo(date = new Date()) {
-      const synodic = 29.53058867;
-      const knownNewMoon = Date.UTC(2000, 0, 6, 18, 14, 0);
-      const days = (date.getTime() - knownNewMoon) / 86400000;
-      const phase = ((days % synodic) + synodic) % synodic;
-      const ratio = phase / synodic;
-      if (ratio < 0.0625 || ratio >= 0.9375) return { icon: '🌑', name: 'Nów', tip: 'Dobry moment na nowe intencje i zapisanie planów.' };
-      if (ratio < 0.1875) return { icon: '🌒', name: 'Rosnący sierp', tip: 'Czas na łagodne wzmacnianie intencji.' };
-      if (ratio < 0.3125) return { icon: '🌓', name: 'Pierwsza kwadra', tip: 'Wspiera decyzje i działanie.' };
-      if (ratio < 0.4375) return { icon: '🌔', name: 'Przybywający księżyc', tip: 'Dobry czas na ładowanie kamieni energii.' };
-      if (ratio < 0.5625) return { icon: '🌕', name: 'Pełnia', tip: 'Klasyczny moment na ładowanie w świetle księżyca.' };
-      if (ratio < 0.6875) return { icon: '🌖', name: 'Ubywający księżyc', tip: 'Sprzyja porządkowaniu i odpuszczaniu.' };
-      if (ratio < 0.8125) return { icon: '🌗', name: 'Ostatnia kwadra', tip: 'Czas na spokojne oczyszczanie kolekcji.' };
-      return { icon: '🌘', name: 'Malejący sierp', tip: 'Odpoczynek dla Ciebie i biżuterii.' };
+    function toggleDrawer() {
+      var d = document.getElementById('drawer');
+      if (d) d.classList.toggle('open');
     }
-
-    function setTab(tab) {
-      currentTab = tab;
-      document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-      document.getElementById('drawerBackdrop').classList.remove('open');
+    function pick(s) {
+      var d = document.getElementById('drawer');
+      if (d) d.classList.remove('open');
+      go(s);
+    }
+    function go(s) {
+      if (state.screen === 'meditation' && s !== 'meditation') {
+        stopBreathTicker();
+      }
+      if (s === 'meditation') {
+        stopBreathTicker();
+        state.medTab = null;
+      }
+      if (s !== 'calculators') {
+        state.calcSavedNotice = '';
+      }
+      state.screen = s;
+      save();
       render();
     }
+    function t(pl, en) { return state.lang === 'pl' ? pl : en; }
 
-    function openModal(html) {
-      const modal = document.getElementById('modal');
-      document.getElementById('modalContent').innerHTML = html;
-      modal.classList.add('open');
+    function escapeAttr(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
     }
 
-    function closeModal() {
-      document.getElementById('modal').classList.remove('open');
-    }
-
-    function renderHomeMatches() {
-      const sq = situationQuery.trim().toLowerCase();
-      const label = document.getElementById('homeJewelryLabel');
-      const list = document.getElementById('homeJewelryList');
-      if (!sq) {
-        if (label) label.textContent = 'Dopasowana biżuteria:';
-        if (list) list.innerHTML = '<div class="muted">Wpisz sytuację powyżej, aby zobaczyć dopasowaną biżuterię.</div>';
-        return;
-      }
-      const matchedJewelry = state.jewelry
-        .filter(j => (j.whenToWear || '').toLowerCase().includes(sq))
-        .sort((a, b) => (b.type === 'Bransoletka' ? 1 : 0) - (a.type === 'Bransoletka' ? 1 : 0));
-      if (label) label.textContent = `Dopasowana biżuteria (${matchedJewelry.length}):`;
-      if (list) {
-        list.innerHTML = matchedJewelry.length ? matchedJewelry.map(j => `
-          <div class="item">
-            <div>
-              <strong>${escapeHtml(j.name || j.type)}</strong>
-              <div class="muted">${escapeHtml((j.whenToWear || 'Brak opisu sytuacji'))}</div>
-              <div class="muted">${escapeHtml((j.stones || []).join(', ') || 'Brak kamieni')}</div>
-            </div>
-            <span class="badge">${escapeHtml(j.type)}</span>
-          </div>
-        `).join('') : '<div class="muted">Brak biżuterii pasującej do tej sytuacji — dodaj ją w zakładce Biżuteria.</div>';
-      }
-    }
-
-    function renderJewelryList() {
-      const jq = jewelryFilter.trim().toLowerCase();
-      const jList = state.jewelry.filter(j => !jq || (j.whenToWear || '').toLowerCase().includes(jq));
-      const heading = document.getElementById('jewelryHeading');
-      const list = document.getElementById('jewelryList');
-      if (heading) heading.textContent = `Moja biżuteria (${jList.length})`;
-      if (list) {
-        list.innerHTML = jList.length ? jList.map(j => `
-          <div class="item">
-            <div style="flex:1;min-width:0;">
-              <div>
-                <strong>${escapeHtml(j.name || j.type)}</strong>
-                <span class="badge">${escapeHtml(j.type)}</span>
-              </div>
-              <div class="field-line"><strong>Kamienie:</strong> ${escapeHtml((j.stones || []).join(', ') || '—')}</div>
-              <div class="field-line"><strong>Do czego służy:</strong> ${escapeHtml(j.purpose || '—')}</div>
-              <div class="field-line"><strong>Kiedy najlepiej założyć:</strong> ${escapeHtml(j.whenToWear || '—')}</div>
-            </div>
-            <button class="btn" data-edit-jewelry="${j.id}">Edytuj</button>
-          </div>
-        `).join('') : `<div class="muted">${state.jewelry.length ? 'Brak biżuterii pasującej do wpisanej sytuacji.' : 'Twoja kolekcja jest pusta. Kliknij „+ Dodaj”, aby dodać pierwszą sztukę.'}</div>`;
-        list.querySelectorAll('[data-edit-jewelry]').forEach(btn => {
-          btn.onclick = () => editJewelryModal(state.jewelry.find(x => x.id === btn.dataset.editJewelry));
+    function weekDays() {
+      var pl = ['Pon', 'Wt', 'Śr', 'Czw', 'Pt', 'Sob', 'Ndz'];
+      var plFull = ['Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota', 'Niedziela'];
+      var en = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      var enFull = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+      var now = new Date();
+      var offset = (now.getDay() + 6) % 7;
+      var mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset);
+      var out = [];
+      for (var i = 0; i < 7; i++) {
+        var d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i);
+        out.push({
+          i: i,
+          label: (state.lang === 'pl' ? pl : en)[i],
+          full: (state.lang === 'pl' ? plFull : enFull)[i],
+          num: d.getDate() + '.' + String(d.getMonth() + 1).padStart(2, '0')
         });
       }
-    }
-
-    function renderStonesList() {
-      const q = stoneFilter.trim().toLowerCase();
-      const list = state.stones.filter(s =>
-        !q ||
-        s.name.toLowerCase().includes(q) ||
-        s.color.toLowerCase().includes(q) ||
-        (s.intentions || []).join(' ').toLowerCase().includes(q)
-      );
-      const heading = document.getElementById('stoneHeading');
-      const listEl = document.getElementById('stoneList');
-      if (heading) heading.textContent = `Encyklopedia kamieni (${list.length})`;
-      if (listEl) {
-        listEl.innerHTML = list.length ? list.map(s => `
-          <div class="item">
-            <div style="flex:1;min-width:0;">
-              <strong>${escapeHtml(s.name)}</strong> <span class="badge">${escapeHtml((s.intentions || []).join(', '))}</span>
-              <div class="muted" style="margin-top:4px;">Kolor: ${escapeHtml(s.color)}</div>
-              <div class="muted" style="margin-top:4px;">${escapeHtml(s.desc)}</div>
-              <div class="muted" style="margin-top:4px;">Pielęgnacja: ${escapeHtml(s.care)}</div>
-            </div>
-            <button class="btn" data-edit-stone="${escapeAttr(s.id)}">Edytuj</button>
-          </div>
-        `).join('') : '<div class="muted">Brak pasujących kamieni.</div>';
-        listEl.querySelectorAll('[data-edit-stone]').forEach(btn => {
-          btn.onclick = () => editStoneModal(state.stones.find(x => x.id === btn.dataset.editStone));
-        });
-      }
+      return out;
     }
 
     function render() {
-      const app = document.getElementById('app');
-      if (currentTab === 'home') {
-        const matchedStones = todayIntent ? state.stones.filter(s => (s.intentions || []).includes(todayIntent)) : [];
-        const moon = moonPhaseInfo();
+      ensureDailyResets();
+      var app = document.getElementById('app');
+      if (!app) return;
+      var btns = document.querySelectorAll('.cat-btn');
+      for (var i = 0; i < btns.length; i++) {
+        var s = btns[i].getAttribute('data-s');
+        var active = s === state.screen || (s === 'diet' && state.screen === 'calculators');
+        btns[i].className = 'cat-btn' + (active ? ' active' : '');
+      }
+      if (state.screen === 'finances') app.innerHTML = viewFinances();
+      else if (state.screen === 'meditation') app.innerHTML = viewMeditation();
+      else if (state.screen === 'habits') app.innerHTML = viewHabits();
+      else if (state.screen === 'diet') app.innerHTML = viewDiet();
+      else if (state.screen === 'calculators') app.innerHTML = viewCalculators();
+      else if (state.screen === 'movement') app.innerHTML = viewMovement();
+      else if (state.screen === 'settings') app.innerHTML = viewSettings();
+      else app.innerHTML = viewHome();
+    }
 
-        app.innerHTML = `
-          <section class="card card-navy">
-            <h2>Czego dzisiaj potrzebujesz?</h2>
-            <label for="todayIntentSelect" class="muted" style="display:block;margin-bottom:6px;">Intencja dla kamienia (A–Z)</label>
-            <select id="todayIntentSelect">
-              <option value="" ${!todayIntent ? 'selected' : ''}>— Wybierz intencję —</option>
-              ${INTENTIONS.map(i => `<option value="${escapeAttr(i)}" ${i === todayIntent ? 'selected' : ''}>${escapeHtml(i)}</option>`).join('')}
-            </select>
+    function changeWater(delta) {
+      state.water = Math.max(0, (Number(state.water) || 0) + delta);
+      save();
+      render();
+    }
 
-            <div class="muted" style="margin-bottom:6px;">${todayIntent ? `Dopasowany kamień (${matchedStones.length}):` : 'Dopasowany kamień:'}</div>
-            <div class="list" style="margin-bottom:14px;">
-              ${!todayIntent
-                ? '<div class="muted">Wybierz intencję powyżej, aby zobaczyć dopasowany kamień.</div>'
-                : (matchedStones.length ? matchedStones.map(s => `
-                  <div class="item">
-                    <div>
-                      <strong>${escapeHtml(s.name)}</strong>
-                      <div class="muted">${escapeHtml(s.color)}</div>
-                    </div>
-                    <span class="badge">Kamień</span>
-                  </div>
-                `).join('') : '<div class="muted">Brak kamienia przypisanego do tej intencji.</div>')}
-            </div>
+    function nextQuote() {
+      state.quoteIdx = ((Number(state.quoteIdx) || 0) + 1) % QUOTES.length;
+      save();
+      render();
+    }
 
-            <label for="situationSearch" class="muted" style="display:block;margin-bottom:6px;">Jaka sytuacja Cię czeka? (szukaj po „Kiedy najlepiej założyć”)</label>
-            <input id="situationSearch" placeholder="np. rozmowa, praca, podróż, sen..." value="${escapeAttr(situationQuery)}" />
-
-            <div id="homeJewelryLabel" class="muted" style="margin-bottom:6px;">Dopasowana biżuteria:</div>
-            <div id="homeJewelryList" class="list"></div>
-          </section>
-          <section class="grid-2">
-            <div class="card">
-              <div class="muted">Cała kolekcja</div>
-              <div class="stat-big">${state.jewelry.length}</div>
-              <div class="muted">sztuk biżuterii</div>
-            </div>
-            <div class="card">
-              <div class="muted">Faza księżyca</div>
-              <div class="moon-icon" aria-label="${moon.name}">${moon.icon}</div>
-              <div style="font-size:16px;font-weight:700;color:var(--navy);margin:2px 0;">${moon.name}</div>
-              <div class="muted">${moon.tip}</div>
-            </div>
-          </section>
-        `;
-        document.getElementById('todayIntentSelect').onchange = (e) => {
-          todayIntent = e.target.value;
-          render();
-        };
-        document.getElementById('situationSearch').oninput = (e) => {
-          situationQuery = e.target.value;
-          renderHomeMatches();
-        };
-        renderHomeMatches();
-      } else if (currentTab === 'jewelry') {
-        app.innerHTML = `
-          <section class="card">
-            <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px;">
-              <h2 id="jewelryHeading">Moja biżuteria</h2>
-              <button class="btn btn-gold" id="addJewelryBtn">+ Dodaj</button>
-            </div>
-            <input id="jewelrySearch" placeholder="Szukaj po „Kiedy najlepiej założyć” (sytuacja)..." value="${escapeAttr(jewelryFilter)}" />
-            <div id="jewelryList" class="list"></div>
-          </section>
-        `;
-        document.getElementById('jewelrySearch').oninput = (e) => {
-          jewelryFilter = e.target.value;
-          renderJewelryList();
-        };
-        document.getElementById('addJewelryBtn').onclick = () => editJewelryModal();
-        renderJewelryList();
-      } else if (currentTab === 'stones') {
-        app.innerHTML = `
-          <section class="card">
-            <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px;">
-              <h2 id="stoneHeading">Encyklopedia kamieni</h2>
-              <button class="btn btn-gold" id="addStoneBtn">+ Kamień</button>
-            </div>
-            <input id="stoneSearch" placeholder="Szukaj kamienia, koloru lub intencji..." value="${escapeAttr(stoneFilter)}" />
-            <div id="stoneList" class="list"></div>
-          </section>
-        `;
-        document.getElementById('stoneSearch').oninput = (e) => {
-          stoneFilter = e.target.value;
-          renderStonesList();
-        };
-        document.getElementById('addStoneBtn').onclick = () => editStoneModal();
-        renderStonesList();
+    function selectDay(dayIdx) {
+      state.selectedDay = (state.selectedDay === dayIdx) ? null : dayIdx;
+      render();
+      if (state.selectedDay !== null) {
+        setTimeout(function () {
+          var input = document.getElementById('evIn');
+          if (input) input.focus();
+        }, 40);
       }
     }
 
-    function editJewelryModal(item = null) {
-      openModal(`
-        <h3>${item ? 'Edytuj biżuterię' : 'Nowa biżuteria'}</h3>
-        <label>Nazwa (opcjonalnie)</label>
-        <input id="jName" value="${escapeAttr(item?.name || '')}" placeholder="np. Amulet Spokoju" />
-        <label>Rodzaj biżuterii</label>
-        <select id="jType">
-          ${['Bransoletka', 'Naszyjnik', 'Pierścionek', 'Kolczyki', 'Zawieszka'].map(t => `<option ${item?.type === t ? 'selected' : ''}>${t}</option>`).join('')}
-        </select>
-        <label>Kamienie (po przecinku)</label>
-        <input id="jStones" value="${escapeAttr((item?.stones || []).join(', '))}" placeholder="np. Ametyst, Kwarc różowy" />
-        <label>Do czego służy</label>
-        <textarea id="jPurpose" rows="2" placeholder="np. Wycisza przed snem, chroni w pracy...">${escapeHtml(item?.purpose || '')}</textarea>
-        <label>Kiedy najlepiej założyć (opis sytuacji, która Cię czeka)</label>
-        <textarea id="jWhen" rows="2" placeholder="np. Ważna rozmowa, dzień w pracy, podróż, wieczór przed snem...">${escapeHtml(item?.whenToWear || '')}</textarea>
-        <div class="row">
-          <button class="btn btn-gold" id="saveJewelry">Zapisz</button>
-          ${item ? '<button class="btn btn-danger" id="deleteJewelry">Usuń</button>' : ''}
-          <button class="btn" onclick="closeModal()">Anuluj</button>
-        </div>
-      `);
-      document.getElementById('saveJewelry').onclick = () => {
-        const entry = {
-          id: item?.id || 'j_' + Date.now(),
-          name: document.getElementById('jName').value.trim(),
-          type: document.getElementById('jType').value,
-          stones: document.getElementById('jStones').value.split(',').map(s => s.trim()).filter(Boolean),
-          purpose: document.getElementById('jPurpose').value.trim(),
-          whenToWear: document.getElementById('jWhen').value.trim()
-        };
-        if (item) state.jewelry = state.jewelry.map(x => x.id === item.id ? entry : x);
-        else state.jewelry.unshift(entry);
-        saveState(); closeModal(); render();
-      };
-      const del = document.getElementById('deleteJewelry');
-      if (del) del.onclick = () => {
-        state.jewelry = state.jewelry.filter(x => x.id !== item.id);
-        saveState(); closeModal(); render();
-      };
+    function renderTodoCard() {
+      var todos = Array.isArray(state.todoList) ? state.todoList : [];
+      var todoDone = 0;
+      var todoRows = '';
+      if (todos.length) {
+        for (var j = 0; j < todos.length; j++) {
+          var td = todos[j];
+          if (td.done) todoDone++;
+          todoRows += '<div class="row">' +
+            '<div style="display:flex;align-items:center;gap:10px">' +
+            '<button type="button" class="check-btn' + (td.done ? ' done' : '') + '" onclick="toggleTodoItem(' + td.id + ')">' + (td.done ? '✓' : '') + '</button>' +
+            '<span style="' + (td.done ? 'text-decoration:line-through;color:var(--muted)' : '') + '">' + td.text + '</span>' +
+            '</div>' +
+            '<button type="button" class="btn ghost sm" onclick="deleteTodoItem(' + td.id + ')">×</button></div>';
+        }
+      } else {
+        todoRows = '<p class="muted">' + t('Brak zadań na dzisiaj.', 'No tasks for today.') + '</p>';
+      }
+      var todoPct = todos.length ? Math.round((todoDone / todos.length) * 100) : 0;
+
+      return '<div class="card">' +
+        '<div class="goal-head">' +
+        '<p class="label" style="margin:0">' + t('To-do list (zeruje się codziennie)', 'To-do list (resets daily)') + '</p>' +
+        '<span class="muted" style="font-size:12px">' + todoDone + ' / ' + todos.length + ' (' + todoPct + '%)</span>' +
+        '</div>' +
+        '<div class="progress-track"><div class="progress-fill" style="width:' + todoPct + '%"></div></div>' +
+        '<div class="form-row">' +
+        '<input id="todoIn" placeholder="' + t('Zadanie na dzisiaj...', 'Task for today...') + '" />' +
+        '<button type="button" class="btn gold sm" onclick="addTodoItem()">' + t('Dodaj', 'Add') + '</button>' +
+        '</div>' +
+        todoRows +
+        '</div>';
     }
 
-    function editStoneModal(stone = null) {
-      const currentIntentions = new Set(stone?.intentions || []);
-      openModal(`
-        <h3>${stone ? 'Edytuj kamień' : 'Nowy kamień'}</h3>
-        <label>Nazwa</label>
-        <input id="sName" value="${escapeAttr(stone?.name || '')}" placeholder="np. Ametyst" />
-        <label>Kolor</label>
-        <input id="sColor" value="${escapeAttr(stone?.color || '')}" placeholder="np. Fioletowy, wrzosowy" />
-        <label>Intencje (po przecinku lub kliknij poniżej)</label>
-        <input id="sIntentions" value="${escapeAttr((stone?.intentions || []).join(', '))}" placeholder="np. Spokój, Ukojenie" />
-        <div class="chips" id="stoneIntentChips">
-          ${INTENTIONS.map(i => `<button type="button" class="chip ${currentIntentions.has(i) ? 'active' : ''}" data-pick-intent="${escapeAttr(i)}">${escapeHtml(i)}</button>`).join('')}
-        </div>
-        <label>Pielęgnacja</label>
-        <textarea id="sCare" rows="2" placeholder="np. Dym, dźwięk lub światło księżyca.">${escapeHtml(stone?.care || 'Światło księżyca lub dym.')}</textarea>
-        <label>Opis</label>
-        <textarea id="sDesc" rows="3" placeholder="Krótki opis działania i charakteru kamienia...">${escapeHtml(stone?.desc || '')}</textarea>
-        <div class="row">
-          <button class="btn btn-gold" id="saveStone">${stone ? 'Zapisz zmiany' : 'Dodaj'}</button>
-          ${stone ? '<button class="btn btn-danger" id="deleteStone">Usuń</button>' : ''}
-          <button class="btn" onclick="closeModal()">Anuluj</button>
-        </div>
-      `);
+    function viewHome() {
+      var days = weekDays();
+      var q = QUOTES[(Number(state.quoteIdx) || 0) % QUOTES.length];
 
-      const intentInput = document.getElementById('sIntentions');
-      const syncChips = () => {
-        const picked = new Set(
-          intentInput.value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean)
-        );
-        document.querySelectorAll('#stoneIntentChips [data-pick-intent]').forEach(btn => {
-          btn.classList.toggle('active', picked.has(btn.dataset.pickIntent.toLowerCase()));
-        });
-      };
-      intentInput.oninput = syncChips;
-      document.querySelectorAll('#stoneIntentChips [data-pick-intent]').forEach(btn => {
-        btn.onclick = () => {
-          const val = btn.dataset.pickIntent;
-          const parts = intentInput.value.split(',').map(s => s.trim()).filter(Boolean);
-          const idx = parts.findIndex(p => p.toLowerCase() === val.toLowerCase());
-          if (idx >= 0) parts.splice(idx, 1);
-          else parts.push(val);
-          intentInput.value = parts.join(', ');
-          syncChips();
-        };
+      var colsHtml = '';
+      for (var i = 0; i < days.length; i++) {
+        var d = days[i];
+        var list = Array.isArray(state.events[d.i]) ? state.events[d.i] : [];
+        var isSel = state.selectedDay === d.i;
+        var itemsHtml = '';
+        if (list.length) {
+          for (var j = 0; j < list.length; j++) {
+            var ev = list[j];
+            var timeText = (ev && ev.time) ? '<span class="ev-chip-time">' + ev.time + '</span>' : '';
+            var titleText = (typeof ev === 'string') ? ev : (ev.title || '');
+            itemsHtml += '<div class="ev-chip"><span>' + timeText + titleText + '</span>' +
+              '<button type="button" class="ev-del" onclick="event.stopPropagation();delEvent(' + d.i + ',' + j + ')">×</button></div>';
+          }
+        } else {
+          itemsHtml = '<div class="ev-empty">' + t('+ Kliknij, aby dodać', '+ Tap to add') + '</div>';
+        }
+
+        colsHtml += '<div class="day-col' + (isSel ? ' active' : '') + '" onclick="selectDay(' + d.i + ')">' +
+          '<div class="day-col-head"><span class="day-col-name">' + d.label + '</span><span class="day-col-date">' + d.num + '</span></div>' +
+          itemsHtml + '</div>';
+      }
+
+      var addPanel = '';
+      if (state.selectedDay !== null && days[state.selectedDay]) {
+        var sd = days[state.selectedDay];
+        addPanel = '<div class="add-panel">' +
+          '<p class="add-panel-title">' + t('Dodaj wydarzenie: ', 'Add event: ') + sd.full + ' (' + sd.num + ')</p>' +
+          '<div class="form-row"><input id="evTime" type="time" style="flex:0 0 115px" /><input id="evIn" placeholder="' + t('Wpisz wydarzenie...', 'Enter event...') + '" /></div>' +
+          '<div class="form-row" style="margin-bottom:0"><button type="button" class="btn gold sm" onclick="addEvent()">' + t('Zapisz', 'Save') + '</button>' +
+          '<button type="button" class="btn ghost sm" onclick="state.selectedDay=null;render();">' + t('Anuluj', 'Cancel') + '</button></div></div>';
+      } else {
+        addPanel = '<p class="muted" style="font-size:12px;text-align:center">' + t('Kliknij wybrany dzień powyżej, aby dodać wydarzenie.', 'Tap a day above to add an event.') + '</p>';
+      }
+
+      return '<div class="card"><p class="label">' + t('Cytat dnia', 'Daily quote') + '</p><p class="quote-text">' + q + '</p>' +
+        '<div class="quote-footer"><span class="muted">Armonía</span><button type="button" class="btn ghost sm" onclick="nextQuote()">' + t('Nowy cytat', 'New quote') + '</button></div></div>' +
+        '<div class="card water-card"><div><p class="label" style="margin-bottom:2px">' + t('Woda', 'Water') + '</p>' +
+        '<div class="val">' + (Number(state.water) || 0) + ' <span style="font-size:13px;color:var(--muted);font-weight:400">' + t('szkl.', 'glasses') + '</span></div></div>' +
+        '<div class="counter-btns"><button type="button" class="btn ghost sq" onclick="changeWater(-1)">−</button><button type="button" class="btn sq" onclick="changeWater(1)">+</button></div></div>' +
+        renderTodoCard() +
+        '<div class="card"><p class="label">' + t('Kalendarz tygodnia', 'Weekly calendar') + '</p><div class="week-scroll">' + colsHtml + '</div>' + addPanel + '</div>';
+    }
+
+    function addEvent() {
+      var day = state.selectedDay;
+      var timeEl = document.getElementById('evTime');
+      var textEl = document.getElementById('evIn');
+      if (day === null || !textEl || !textEl.value.trim()) return;
+      var time = timeEl ? timeEl.value : '';
+      if (!Array.isArray(state.events[day])) state.events[day] = [];
+      state.events[day].push({ time: time, title: textEl.value.trim() });
+      state.events[day].sort(function (a, b) { return (a.time || '99:99').localeCompare(b.time || '99:99'); });
+      state.selectedDay = null;
+      save(); render();
+    }
+    function delEvent(day, idx) {
+      if (!Array.isArray(state.events[day])) return;
+      state.events[day].splice(idx, 1);
+      save(); render();
+    }
+
+    function getMonthEntries() {
+      var m = state.finMonth || currentMonthKey();
+      var out = [];
+      for (var i = 0; i < state.entries.length; i++) {
+        var e = state.entries[i];
+        if ((e.month || currentMonthKey()) === m) out.push(e);
+      }
+      return out;
+    }
+
+    function getActiveRecurringForMonth(monthKey) {
+      var m = monthKey || currentMonthKey();
+      var list = Array.isArray(state.recurringPayments) ? state.recurringPayments : [];
+      var out = [];
+      for (var i = 0; i < list.length; i++) {
+        var p = list[i];
+        var start = p.startMonth || currentMonthKey();
+        var end = p.endMonth || null;
+        if (start <= m && (!end || m <= end)) out.push(p);
+      }
+      return out;
+    }
+
+    function sumMonth(list, type) {
+      var total = 0;
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].type === type) total += Number(list[i].amount) || 0;
+      }
+      return total;
+    }
+
+    function viewFinances() {
+      var month = state.finMonth || currentMonthKey();
+      var list = getMonthEntries();
+      var recurringActive = getActiveRecurringForMonth(month);
+      var inc = sumMonth(list, 'income') + sumMonth(recurringActive, 'income');
+      var exp = sumMonth(list, 'expense') + sumMonth(recurringActive, 'expense');
+      var bal = inc - exp;
+
+      var goals = Array.isArray(state.goals) ? state.goals : [];
+      var goalsHtml = '';
+      if (goals.length) {
+        for (var g = 0; g < goals.length; g++) {
+          var goal = goals[g];
+          var target = Math.max(0, Number(goal.target) || 0);
+          var saved = Math.max(0, Number(goal.saved) || 0);
+          var pct = target > 0 ? Math.min(100, Math.round((saved / target) * 100)) : 0;
+          goalsHtml += '<div class="goal-box">' +
+            '<div class="goal-head">' +
+            '<strong>' + (goal.name || t('Cel', 'Goal')) + '</strong>' +
+            '<div class="row-right"><span class="muted">' + saved + ' / ' + target + ' zł (' + pct + '%)</span>' +
+            '<button type="button" class="btn ghost sm" onclick="deleteGoal(' + goal.id + ')">×</button></div>' +
+            '</div>' +
+            '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
+            '<div class="form-row" style="margin-bottom:8px">' +
+            '<input id="gName_' + goal.id + '" value="' + escapeAttr(goal.name) + '" placeholder="' + t('Nazwa celu...', 'Goal name...') + '" />' +
+            '<input id="gTarget_' + goal.id + '" type="number" min="0" step="0.01" value="' + (target || '') + '" placeholder="' + t('Kwota celu...', 'Target...') + '" />' +
+            '<button type="button" class="btn ghost sm" onclick="updateGoal(' + goal.id + ')">' + t('Zapisz', 'Save') + '</button>' +
+            '</div>' +
+            '<div class="form-row" style="margin-bottom:0">' +
+            '<input id="gAdd_' + goal.id + '" type="number" min="0" step="0.01" placeholder="' + t('Kwota...', 'Amount...') + '" />' +
+            '<button type="button" class="btn gold sm" onclick="addToGoal(' + goal.id + ')">' + t('Dopłać', 'Add') + '</button>' +
+            '<button type="button" class="btn ghost sm" onclick="subtractFromGoal(' + goal.id + ')">' + t('Odejmij', 'Subtract') + '</button>' +
+            '</div></div>';
+        }
+      } else {
+        goalsHtml = '<p class="muted" style="margin-bottom:10px">' + t('Brak aktywnych celów. Dodaj pierwszy cel poniżej.', 'No active goals yet. Add one below.') + '</p>';
+      }
+
+      var catOpts = '';
+      for (var c = 0; c < FIN_CATEGORIES.length; c++) {
+        catOpts += '<option value="' + FIN_CATEGORIES[c] + '">' + FIN_CATEGORIES[c] + '</option>';
+      }
+
+      var recRows = '';
+      if (recurringActive.length) {
+        for (var r = 0; r < recurringActive.length; r++) {
+          var p = recurringActive[r];
+          var pSign = p.type === 'income' ? '+' : '-';
+          var pColor = p.type === 'income' ? 'var(--forest)' : 'var(--ink)';
+          var rangeText = t('od ', 'from ') + (p.startMonth || month) + (p.endMonth ? ' ' + t('do ', 'to ') + p.endMonth : '');
+          recRows += '<div class="row">' +
+            '<div><strong>' + p.title + '</strong><span class="chip-tag">' + (p.category || 'Inne') + '</span>' +
+            '<span class="muted" style="display:block;font-size:11px">' + rangeText + '</span></div>' +
+            '<div class="row-right"><strong style="color:' + pColor + '">' + pSign + Number(p.amount) + ' zł</strong>' +
+            '<button type="button" class="btn ghost sm" title="' + t('Zatrzymaj od tego miesiąca', 'Stop from this month') + '" onclick="stopRecurring(' + p.id + ')">×</button></div></div>';
+        }
+      } else {
+        recRows = '<p class="muted">' + t('Brak płatności comiesięcznych aktywnych w tym miesiącu.', 'No recurring payments active in this month.') + '</p>';
+      }
+
+      var rows = '';
+      if (list.length) {
+        for (var i = 0; i < list.length; i++) {
+          var e = list[i];
+          var sign = e.type === 'income' ? '+' : '-';
+          var color = e.type === 'income' ? 'var(--forest)' : 'var(--ink)';
+          rows += '<div class="row">' +
+            '<div><strong>' + e.title + '</strong><span class="chip-tag">' + (e.category || 'Inne') + '</span></div>' +
+            '<div class="row-right"><strong style="color:' + color + '">' + sign + Number(e.amount) + ' zł</strong>' +
+            '<button type="button" class="btn ghost sm" onclick="deleteEntry(' + e.id + ')">×</button></div></div>';
+        }
+      } else {
+        rows = '<p class="muted">' + t('Brak wpisów w tym miesiącu.', 'No entries for this month.') + '</p>';
+      }
+
+      return '<div class="card">' +
+        '<div class="form-row" style="align-items:center;margin-bottom:8px">' +
+        '<p class="label" style="margin:0">' + t('Podsumowanie miesiąca', 'Monthly overview') + '</p>' +
+        '<input type="month" value="' + month + '" style="max-width:165px" onchange="state.finMonth=this.value||currentMonthKey();save();render();" />' +
+        '</div>' +
+        '<div class="val">' + bal + ' zł</div>' +
+        '<div class="grid3" style="margin-top:10px">' +
+        '<div class="mini-stat"><span class="muted">' + t('Przychody', 'Income') + '</span><strong>+' + inc + ' zł</strong></div>' +
+        '<div class="mini-stat"><span class="muted">' + t('Wydatki', 'Expenses') + '</span><strong>-' + exp + ' zł</strong></div>' +
+        '<div class="mini-stat"><span class="muted">' + t('Wpisów', 'Entries') + '</span><strong>' + (list.length + recurringActive.length) + '</strong></div>' +
+        '</div></div>' +
+
+        '<div class="card">' +
+        '<p class="label">' + t('Nowy wpis', 'New entry') + '</p>' +
+        '<div class="form-row">' +
+        '<input id="fTitle" placeholder="' + t('Tytuł', 'Title') + '" />' +
+        '<input id="fAmt" type="number" min="0" step="0.01" placeholder="' + t('Kwota', 'Amount') + '" />' +
+        '</div>' +
+        '<div class="form-row">' +
+        '<select id="fType"><option value="expense">' + t('Wydatek', 'Expense') + '</option><option value="income">' + t('Przychód', 'Income') + '</option></select>' +
+        '<select id="fCat">' + catOpts + '</select>' +
+        '</div>' +
+        '<button type="button" class="btn" onclick="addEntry()">' + t('Dodaj wpis', 'Add entry') + '</button>' +
+        '</div>' +
+
+        '<div class="card">' +
+        '<p class="label">' + t('Płatności comiesięczne', 'Monthly recurring payments') + '</p>' +
+        '<div class="form-row">' +
+        '<input id="rTitle" placeholder="' + t('Nazwa (np. Czynsz)', 'Name (e.g. Rent)') + '" />' +
+        '<input id="rAmt" type="number" min="0" step="0.01" placeholder="' + t('Kwota', 'Amount') + '" />' +
+        '</div>' +
+        '<div class="form-row">' +
+        '<select id="rType"><option value="expense">' + t('Wydatek', 'Expense') + '</option><option value="income">' + t('Przychód', 'Income') + '</option></select>' +
+        '<select id="rCat">' + catOpts + '</select>' +
+        '</div>' +
+        '<button type="button" class="btn gold" onclick="addRecurring()">' + t('Dodaj płatność comiesięczną', 'Add recurring payment') + '</button>' +
+        '<div style="margin-top:10px">' + recRows + '</div>' +
+        '</div>' +
+
+        '<div class="card">' +
+        '<p class="label">' + t('Cele oszczędnościowe', 'Savings goals') + '</p>' +
+        goalsHtml +
+        '<div class="form-row" style="margin-top:12px;margin-bottom:0">' +
+        '<input id="newGoalName" placeholder="' + t('Nowy cel...', 'New goal...') + '" />' +
+        '<input id="newGoalTarget" type="number" min="0" step="0.01" placeholder="' + t('Kwota celu...', 'Target...') + '" />' +
+        '<button type="button" class="btn gold sm" onclick="addGoal()">' + t('Dodaj cel', 'Add goal') + '</button>' +
+        '</div></div>' +
+
+        '<div class="card"><p class="label">' + t('Historia', 'History') + '</p>' + rows + '</div>';
+    }
+
+    function addEntry() {
+      var titleEl = document.getElementById('fTitle');
+      var amtEl = document.getElementById('fAmt');
+      var typeEl = document.getElementById('fType');
+      var catEl = document.getElementById('fCat');
+      if (!titleEl || !amtEl) return;
+      var title = titleEl.value.trim();
+      var amount = Number(amtEl.value);
+      if (!title || !amount || amount <= 0) return;
+      state.entries.unshift({
+        id: Date.now(),
+        title: title,
+        amount: amount,
+        type: typeEl ? typeEl.value : 'expense',
+        category: catEl ? catEl.value : 'Inne',
+        month: state.finMonth || currentMonthKey()
       });
-
-      document.getElementById('saveStone').onclick = () => {
-        const intentions = intentInput.value.split(',').map(s => s.trim()).filter(Boolean);
-        const entry = {
-          id: stone?.id || 's_' + Date.now(),
-          name: document.getElementById('sName').value.trim() || 'Kamień',
-          color: document.getElementById('sColor').value.trim() || 'Naturalny',
-          intentions: intentions.length ? intentions : ['Spokój'],
-          care: document.getElementById('sCare').value.trim(),
-          desc: document.getElementById('sDesc').value.trim()
-        };
-        if (stone) state.stones = state.stones.map(x => x.id === stone.id ? entry : x);
-        else state.stones.unshift(entry);
-        saveState(); closeModal(); render();
-      };
-
-      const del = document.getElementById('deleteStone');
-      if (del) del.onclick = () => {
-        state.stones = state.stones.filter(x => x.id !== stone.id);
-        saveState(); closeModal(); render();
-      };
+      save(); render();
     }
 
-    document.getElementById('settingsBtn').onclick = () => {
-      openModal(`
-        <h3>Ustawienia i kopia zapasowa</h3>
-        <p class="muted">Dane zapisują się w tym telefonie. Możesz pobrać plik JSON do repozytorium, wczytać go z powrotem albo przywrócić domyślną bazę.</p>
-        <div class="row" style="margin-bottom:12px;">
-          <button class="btn btn-gold" id="exportBtn">Eksportuj JSON</button>
-          <label class="btn" style="margin:0;">Importuj JSON <input type="file" id="importInput" accept="application/json" hidden /></label>
-          <button class="btn btn-danger" id="clearAllBtn">Resetuj dane</button>
-        </div>
-        <button class="btn" onclick="closeModal()">Zamknij</button>
-      `);
-      document.getElementById('exportBtn').onclick = () => {
-        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = 'stonfy-catalog.json';
-        a.click();
-      };
-      document.getElementById('importInput').onchange = async (e) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        const parsed = JSON.parse(await file.text());
-        state = {
-          stones: Array.isArray(parsed.stones) ? parsed.stones : state.stones,
-          jewelry: Array.isArray(parsed.jewelry) ? parsed.jewelry : state.jewelry
-        };
-        saveState(); closeModal(); render();
-      };
-      document.getElementById('clearAllBtn').onclick = () => {
-        state = structuredClone(DEFAULT_DATA);
-        ['stonfy_data_v1', 'stonfy_data_v2', 'stonfy_data_v3'].forEach(k => localStorage.removeItem(k));
-        saveState(); closeModal(); render();
-      };
-    };
-
-    function escapeHtml(v) {
-      return String(v ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
-    }
-    function escapeAttr(v) { return escapeHtml(v); }
-
-    document.getElementById('menuBtn').onclick = () => document.getElementById('drawerBackdrop').classList.add('open');
-    document.getElementById('drawerBackdrop').onclick = (e) => { if (e.target.id === 'drawerBackdrop') e.currentTarget.classList.remove('open'); };
-    document.querySelectorAll('[data-tab]').forEach(el => el.onclick = () => setTab(el.dataset.tab));
-    document.getElementById('modal').onclick = (e) => { if (e.target.id === 'modal') closeModal(); };
-
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js');
+    function deleteEntry(id) {
+      var next = [];
+      for (var i = 0; i < state.entries.length; i++) {
+        if (state.entries[i].id !== id) next.push(state.entries[i]);
+      }
+      state.entries = next;
+      save(); render();
     }
 
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && currentTab === 'home') render();
-    });
-    window.addEventListener('focus', () => {
-      if (currentTab === 'home') render();
-    });
+    function addRecurring() {
+      var titleEl = document.getElementById('rTitle');
+      var amtEl = document.getElementById('rAmt');
+      var typeEl = document.getElementById('rType');
+      var catEl = document.getElementById('rCat');
+      if (!titleEl || !amtEl) return;
+      var title = titleEl.value.trim();
+      var amount = Number(amtEl.value);
+      if (!title || !amount || amount <= 0) return;
+      var startMonth = state.finMonth || currentMonthKey();
+      if (!Array.isArray(state.recurringPayments)) state.recurringPayments = [];
+      state.recurringPayments.unshift({
+        id: Date.now(),
+        title: title,
+        amount: amount,
+        type: typeEl ? typeEl.value : 'expense',
+        category: catEl ? catEl.value : 'Inne',
+        startMonth: startMonth,
+        endMonth: null
+      });
+      save(); render();
+    }
+
+    function stopRecurring(id) {
+      var month = state.finMonth || currentMonthKey();
+      var prev = prevMonthKey(month);
+      var next = [];
+      for (var i = 0; i < state.recurringPayments.length; i++) {
+        var p = state.recurringPayments[i];
+        if (p.id === id) {
+          var start = p.startMonth || currentMonthKey();
+          if (month <= start) continue;
+          p.endMonth = prev;
+        }
+        next.push(p);
+      }
+      state.recurringPayments = next;
+      save(); render();
+    }
+
+    function addGoal() {
+      var nameEl = document.getElementById('newGoalName');
+      var targetEl = document.getElementById('newGoalTarget');
+      if (!nameEl || !targetEl) return;
+      var name = nameEl.value.trim();
+      var target = Number(targetEl.value);
+      if (!name || !target || target <= 0) return;
+      if (!Array.isArray(state.goals)) state.goals = [];
+      state.goals.push({ id: Date.now(), name: name, target: target, saved: 0 });
+      save(); render();
+    }
+
+    function updateGoal(id) {
+      var nameEl = document.getElementById('gName_' + id);
+      var targetEl = document.getElementById('gTarget_' + id);
+      for (var i = 0; i < state.goals.length; i++) {
+        if (state.goals[i].id === id) {
+          state.goals[i].name = nameEl ? nameEl.value.trim() : state.goals[i].name;
+          var tVal = targetEl ? Number(targetEl.value) : 0;
+          state.goals[i].target = (!isNaN(tVal) && tVal > 0) ? tVal : 0;
+          break;
+        }
+      }
+      save(); render();
+    }
+
+    function addToGoal(id) {
+      var el = document.getElementById('gAdd_' + id);
+      if (!el) return;
+      var add = Number(el.value);
+      if (!add || add <= 0) return;
+      for (var i = 0; i < state.goals.length; i++) {
+        if (state.goals[i].id === id) {
+          state.goals[i].saved = (Number(state.goals[i].saved) || 0) + add;
+          break;
+        }
+      }
+      save(); render();
+    }
+
+    function subtractFromGoal(id) {
+      var el = document.getElementById('gAdd_' + id);
+      if (!el) return;
+      var sub = Number(el.value);
+      if (!sub || sub <= 0) return;
+      for (var i = 0; i < state.goals.length; i++) {
+        if (state.goals[i].id === id) {
+          state.goals[i].saved = Math.max(0, (Number(state.goals[i].saved) || 0) - sub);
+          break;
+        }
+      }
+      save(); render();
+    }
+
+    function deleteGoal(id) {
+      var next = [];
+      for (var i = 0; i < state.goals.length; i++) {
+        if (state.goals[i].id !== id) next.push(state.goals[i]);
+      }
+      state.goals = next;
+      save(); render();
+    }
+
+    /* MEDYTACJA */
+    function setMedTab(tab) {
+      stopBreathTicker();
+      state.medTab = (state.medTab === tab) ? null : tab;
+      save();
+      render();
+    }
+
+    function setBreathMethod(methodKey) {
+      if (!BREATH_METHODS[methodKey]) return;
+      stopBreathTicker();
+      state.breathMethod = methodKey;
+      state.breathPhaseIdx = 0;
+      state.breathSecLeft = BREATH_METHODS[methodKey].phases[0].sec;
+      save();
+      render();
+    }
+
+    function stopBreathTicker() {
+      state.breathRunning = false;
+      clearInterval(breathTicker);
+      breathTicker = null;
+    }
+
+    function toggleBreath() {
+      var m = BREATH_METHODS[state.breathMethod] || BREATH_METHODS['446'];
+      if (state.breathRunning) {
+        stopBreathTicker();
+        save();
+        render();
+        return;
+      }
+      if (!m.phases[state.breathPhaseIdx] || (Number(state.breathSecLeft) || 0) <= 0) {
+        state.breathPhaseIdx = 0;
+        state.breathSecLeft = m.phases[0].sec;
+      }
+      state.breathRunning = true;
+      clearInterval(breathTicker);
+      breathTicker = setInterval(function () {
+        var curMethod = BREATH_METHODS[state.breathMethod] || BREATH_METHODS['446'];
+        if (state.breathSecLeft > 1) {
+          state.breathSecLeft--;
+        } else {
+          state.breathPhaseIdx = (state.breathPhaseIdx + 1) % curMethod.phases.length;
+          state.breathSecLeft = curMethod.phases[state.breathPhaseIdx].sec;
+        }
+        if (state.screen === 'meditation' && state.medTab === 'breath') render();
+      }, 1000);
+      render();
+    }
+
+    function resetBreath() {
+      var m = BREATH_METHODS[state.breathMethod] || BREATH_METHODS['446'];
+      stopBreathTicker();
+      state.breathPhaseIdx = 0;
+      state.breathSecLeft = m.phases[0].sec;
+      save();
+      render();
+    }
+
+    function addAudioTrack() {
+      var nameEl = document.getElementById('audName');
+      var srcEl = document.getElementById('audSrc');
+      if (!srcEl) return;
+      var src = srcEl.value.trim();
+      if (!src) return;
+      var name = (nameEl && nameEl.value.trim()) ? nameEl.value.trim() : src.split('/').pop();
+      state.audioTracks.unshift({ id: Date.now(), name: name, src: src, local: false });
+      save();
+      render();
+    }
+
+    function handleLocalAudioFile(input) {
+      if (!input || !input.files || !input.files[0]) return;
+      var file = input.files[0];
+      var id = Date.now();
+      var url = URL.createObjectURL(file);
+      runtimeAudioUrls[id] = url;
+      state.audioTracks.unshift({ id: id, name: file.name, src: '', local: true });
+      state.activeTrackId = id;
+      save();
+      render();
+      playAudioTrack(id);
+    }
+
+    function playAudioTrack(id) {
+      var track = null;
+      for (var i = 0; i < state.audioTracks.length; i++) {
+        if (state.audioTracks[i].id === id) { track = state.audioTracks[i]; break; }
+      }
+      if (!track) return;
+      var src = track.local ? runtimeAudioUrls[id] : track.src;
+      if (!src) {
+        alert(t('Wybierz plik ponownie z urządzenia (pliki lokalne nie zapisują się na stałe w pamięci przeglądarki).', 'Select this local file again from your device.'));
+        return;
+      }
+      if (!audioPlayer) audioPlayer = new Audio();
+      audioPlayer.loop = true;
+      if (state.activeTrackId === id && !audioPlayer.paused) {
+        audioPlayer.pause();
+        render();
+        return;
+      }
+      audioPlayer.src = src;
+      state.activeTrackId = id;
+      audioPlayer.play().catch(function () {});
+      render();
+    }
+
+    function stopAudioTrack() {
+      if (audioPlayer) {
+        audioPlayer.pause();
+        audioPlayer.currentTime = 0;
+      }
+      state.activeTrackId = null;
+      render();
+    }
+
+    function deleteAudioTrack(id) {
+      if (state.activeTrackId === id) stopAudioTrack();
+      if (runtimeAudioUrls[id]) {
+        try { URL.revokeObjectURL(runtimeAudioUrls[id]); } catch (e) {}
+        delete runtimeAudioUrls[id];
+      }
+      var next = [];
+      for (var i = 0; i < state.audioTracks.length; i++) {
+        if (state.audioTracks[i].id !== id) next.push(state.audioTracks[i]);
+      }
+      state.audioTracks = next;
+      save();
+      render();
+    }
+
+    function nextPrompt() {
+      state.promptIdx = ((Number(state.promptIdx) || 0) + 1) % GRATITUDE_PROMPTS.length;
+      save();
+      render();
+    }
+
+    function usePrompt() {
+      var el = document.getElementById('gratIn');
+      if (!el) return;
+      el.value = GRATITUDE_PROMPTS[(Number(state.promptIdx) || 0) % GRATITUDE_PROMPTS.length];
+      el.focus();
+    }
+
+    function addGratitude() {
+      var el = document.getElementById('gratIn');
+      if (!el) return;
+      var text = el.value.trim();
+      if (!text) return;
+      state.gratitude.unshift({ id: Date.now(), text: text, date: todayDateLabel() });
+      save();
+      render();
+    }
+
+    function deleteGratitude(id) {
+      var next = [];
+      for (var i = 0; i < state.gratitude.length; i++) {
+        if (state.gratitude[i].id !== id) next.push(state.gratitude[i]);
+      }
+      state.gratitude = next;
+      save();
+      render();
+    }
+
+    function addManifestation() {
+      var el = document.getElementById('manIn');
+      if (!el) return;
+      var text = el.value.trim();
+      if (!text) return;
+      state.manifestations.unshift({ id: Date.now(), text: text, lastDoneDate: '' });
+      save();
+      render();
+    }
+
+    function toggleManifestationToday(id) {
+      var today = todayDateLabel();
+      for (var i = 0; i < state.manifestations.length; i++) {
+        if (state.manifestations[i].id === id) {
+          var m = state.manifestations[i];
+          m.lastDoneDate = (m.lastDoneDate === today) ? '' : today;
+          break;
+        }
+      }
+      save();
+      render();
+    }
+
+    function deleteManifestation(id) {
+      var next = [];
+      for (var i = 0; i < state.manifestations.length; i++) {
+        if (state.manifestations[i].id !== id) next.push(state.manifestations[i]);
+      }
+      state.manifestations = next;
+      save();
+      render();
+    }
+
+    function viewMeditation() {
+      var tab = state.medTab || null;
+      var tabsHtml = '<div class="med-tabs">' +
+        '<button type="button" class="btn ' + (tab === 'breath' ? 'active-pill' : 'ghost') + '" onclick="setMedTab(\'breath\')">' + t('Ćwiczenia oddechowe', 'Breathwork') + '</button>' +
+        '<button type="button" class="btn ' + (tab === 'audio' ? 'active-pill' : 'ghost') + '" onclick="setMedTab(\'audio\')">' + t('Muzyka do medytacji', 'Meditation music') + '</button>' +
+        '<button type="button" class="btn ' + (tab === 'gratitude' ? 'active-pill' : 'ghost') + '" onclick="setMedTab(\'gratitude\')">' + t('Dziennik wdzięczności', 'Gratitude journal') + '</button>' +
+        '<button type="button" class="btn ' + (tab === 'manifestations' ? 'active-pill' : 'ghost') + '" onclick="setMedTab(\'manifestations\')">' + t('Manifestacje', 'Manifestations') + '</button>' +
+        '</div>';
+
+      var headerCard = '<div class="card" style="padding-bottom:10px"><p class="label">' + t('Medytacja', 'Meditation') + '</p>' + tabsHtml + '</div>';
+
+      if (!tab) {
+        return headerCard +
+          '<div class="card"><p class="muted">' + t('Wybierz podzakładkę powyżej, aby otworzyć jej zawartość.', 'Select a sub-tab above to open its content.') + '</p></div>';
+      }
+
+      var bodyHtml = '';
+
+      if (tab === 'breath') {
+        var methodKey = state.breathMethod || '446';
+        var method = BREATH_METHODS[methodKey] || BREATH_METHODS['446'];
+        var phase = method.phases[state.breathPhaseIdx] || method.phases[0];
+        var secLeft = Number(state.breathSecLeft) || phase.sec;
+        var pct = Math.max(0, Math.min(100, Math.round(((phase.sec - secLeft) / phase.sec) * 100)));
+
+        bodyHtml = '<div class="card">' +
+          '<p class="label">' + t('Metoda oddechu', 'Breathing method') + '</p>' +
+          '<div class="grid3">' +
+          '<button type="button" class="btn ' + (methodKey === '478' ? 'active-pill' : 'ghost') + '" onclick="setBreathMethod(\'478\')">4-7-8</button>' +
+          '<button type="button" class="btn ' + (methodKey === 'box' ? 'active-pill' : 'ghost') + '" onclick="setBreathMethod(\'box\')">Box</button>' +
+          '<button type="button" class="btn ' + (methodKey === '446' ? 'active-pill' : 'ghost') + '" onclick="setBreathMethod(\'446\')">4-4-6</button>' +
+          '</div>' +
+          '<div class="breath-box">' +
+          '<div class="breath-counter">' + secLeft + ' s</div>' +
+          '<div class="breath-phase">' + (state.lang === 'pl' ? phase.pl : phase.en) + '</div>' +
+          '<div class="progress-track" style="margin:12px 0 0"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
+          '</div>' +
+          '<div class="grid2">' +
+          '<button type="button" class="btn" onclick="toggleBreath()">' + (state.breathRunning ? t('Pauza', 'Pause') : t('Start', 'Start')) + '</button>' +
+          '<button type="button" class="btn ghost" onclick="resetBreath()">' + t('Reset', 'Reset') + '</button>' +
+          '</div></div>';
+      } else if (tab === 'audio') {
+        var tracksHtml = '';
+        if (state.audioTracks.length) {
+          for (var i = 0; i < state.audioTracks.length; i++) {
+            var tr = state.audioTracks[i];
+            var isPlaying = state.activeTrackId === tr.id && audioPlayer && !audioPlayer.paused;
+            tracksHtml += '<div class="row">' +
+              '<div><strong>' + tr.name + '</strong><span class="muted" style="display:block;font-size:11px">' + (tr.local ? t('Plik z urządzenia', 'Local file') : tr.src) + '</span></div>' +
+              '<div class="row-right">' +
+              '<button type="button" class="btn gold sm" onclick="playAudioTrack(' + tr.id + ')">' + (isPlaying ? t('Pauza', 'Pause') : t('Odtwórz', 'Play')) + '</button>' +
+              '<button type="button" class="btn ghost sm" onclick="deleteAudioTrack(' + tr.id + ')">×</button>' +
+              '</div></div>';
+          }
+        } else {
+          tracksHtml = '<p class="muted">' + t('Brak podpiętych plików audio.', 'No audio tracks attached yet.') + '</p>';
+        }
+
+        bodyHtml = '<div class="card">' +
+          '<p class="label">' + t('Podpięcie plików audio', 'Attach audio files') + '</p>' +
+          '<div class="form-row">' +
+          '<input id="audName" placeholder="' + t('Nazwa (np. Misy tybetańskie)', 'Name (e.g. Singing bowls)') + '" />' +
+          '<input id="audSrc" placeholder="' + t('Ścieżka np. audio/misy.mp3', 'Path e.g. audio/bowls.mp3') + '" />' +
+          '</div>' +
+          '<div class="form-row" style="margin-bottom:10px">' +
+          '<button type="button" class="btn gold" onclick="addAudioTrack()">' + t('Dodaj ścieżkę', 'Add path') + '</button>' +
+          '<label class="btn ghost" style="text-align:center;cursor:pointer">' + t('Wybierz plik z urządzenia', 'Pick file from device') +
+          '<input type="file" accept="audio/*" style="display:none" onchange="handleLocalAudioFile(this)" /></label>' +
+          '</div>' +
+          (state.activeTrackId ? '<div style="margin-bottom:10px"><button type="button" class="btn ghost sm" onclick="stopAudioTrack()">' + t('Zatrzymaj odtwarzanie', 'Stop playback') + '</button></div>' : '') +
+          tracksHtml +
+          '</div>';
+      } else if (tab === 'gratitude') {
+        var promptText = GRATITUDE_PROMPTS[(Number(state.promptIdx) || 0) % GRATITUDE_PROMPTS.length];
+        var gratHtml = '';
+        if (state.gratitude.length) {
+          for (var g = 0; g < state.gratitude.length; g++) {
+            var item = state.gratitude[g];
+            gratHtml += '<div class="row">' +
+              '<div><strong>' + item.text + '</strong><span class="muted" style="display:block;font-size:11px">' + (item.date || '') + '</span></div>' +
+              '<button type="button" class="btn ghost sm" onclick="deleteGratitude(' + item.id + ')">×</button></div>';
+          }
+        } else {
+          gratHtml = '<p class="muted">' + t('Brak wpisów wdzięczności.', 'No gratitude entries yet.') + '</p>';
+        }
+
+        bodyHtml = '<div class="card">' +
+          '<p class="label">' + t('Podpowiedź / pytanie', 'Prompt') + '</p>' +
+          '<div class="prompt-box">' +
+          '<span style="font-size:13px">' + promptText + '</span>' +
+          '<div class="row-right">' +
+          '<button type="button" class="btn ghost sm" onclick="nextPrompt()">' + t('Losuj', 'Next') + '</button>' +
+          '<button type="button" class="btn gold sm" onclick="usePrompt()">' + t('Wstaw', 'Use') + '</button>' +
+          '</div></div>' +
+          '<div class="form-row">' +
+          '<input id="gratIn" placeholder="' + t('Wpisz swoją wdzięczność...', 'Write your gratitude...') + '" />' +
+          '<button type="button" class="btn" onclick="addGratitude()">' + t('Zapisz', 'Save') + '</button>' +
+          '</div>' +
+          gratHtml +
+          '</div>';
+      } else {
+        var today = todayDateLabel();
+        var manHtml = '';
+        if (state.manifestations.length) {
+          for (var mIdx = 0; mIdx < state.manifestations.length; mIdx++) {
+            var man = state.manifestations[mIdx];
+            var doneToday = man.lastDoneDate === today;
+            manHtml += '<div class="row">' +
+              '<div style="display:flex;align-items:center;gap:10px">' +
+              '<button type="button" class="check-btn' + (doneToday ? ' done' : '') + '" onclick="toggleManifestationToday(' + man.id + ')">' + (doneToday ? '✓' : '') + '</button>' +
+              '<span style="' + (doneToday ? 'text-decoration:line-through;color:var(--muted)' : '') + '">' + man.text + '</span>' +
+              '</div>' +
+              '<button type="button" class="btn ghost sm" onclick="deleteManifestation(' + man.id + ')">×</button></div>';
+          }
+        } else {
+          manHtml = '<p class="muted">' + t('Brak zapisanych manifestacji.', 'No manifestations yet.') + '</p>';
+        }
+
+        bodyHtml = '<div class="card">' +
+          '<p class="label">' + t('Codzienne manifestacje i afirmacje', 'Daily manifestations & affirmations') + '</p>' +
+          '<div class="form-row">' +
+          '<input id="manIn" placeholder="' + t('Np. Działam spokojnie i konsekwentnie...', 'e.g. I act calmly and consistently...') + '" />' +
+          '<button type="button" class="btn gold sm" onclick="addManifestation()">' + t('Dodaj', 'Add') + '</button>' +
+          '</div>' +
+          manHtml +
+          '</div>';
+      }
+
+      return headerCard + bodyHtml;
+    }
+
+    /* NAWYKI I RUTYNY */
+    function addRoutineItem(key, inputId) {
+      var el = document.getElementById(inputId);
+      if (!el) return;
+      var text = el.value.trim();
+      if (!text) return;
+      if (!Array.isArray(state[key])) state[key] = [];
+      state[key].push({ id: Date.now(), name: text, lastDoneDate: '' });
+      save();
+      render();
+    }
+
+    function toggleRoutineItem(key, id) {
+      var today = todayDateLabel();
+      var list = Array.isArray(state[key]) ? state[key] : [];
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].id === id) {
+          list[i].lastDoneDate = (list[i].lastDoneDate === today) ? '' : today;
+          break;
+        }
+      }
+      save();
+      render();
+    }
+
+    function deleteRoutineItem(key, id) {
+      var list = Array.isArray(state[key]) ? state[key] : [];
+      var next = [];
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].id !== id) next.push(list[i]);
+      }
+      state[key] = next;
+      save();
+      render();
+    }
+
+    function addHabitItem() {
+      var el = document.getElementById('habitIn');
+      if (!el) return;
+      var text = el.value.trim();
+      if (!text) return;
+      if (!Array.isArray(state.habits)) state.habits = [];
+      state.habits.push({ id: Date.now(), name: text, streak: 0, lastDoneDate: '' });
+      save();
+      render();
+    }
+
+    function toggleHabitToday(id) {
+      var today = todayDateLabel();
+      for (var i = 0; i < state.habits.length; i++) {
+        var h = state.habits[i];
+        if (h.id === id) {
+          if (h.lastDoneDate === today) {
+            h.lastDoneDate = '';
+            h.streak = Math.max(0, (Number(h.streak) || 0) - 1);
+          } else {
+            h.streak = (Number(h.streak) || 0) + 1;
+            h.lastDoneDate = today;
+          }
+          break;
+        }
+      }
+      save();
+      render();
+    }
+
+    function deleteHabitItem(id) {
+      var next = [];
+      for (var i = 0; i < state.habits.length; i++) {
+        if (state.habits[i].id !== id) next.push(state.habits[i]);
+      }
+      state.habits = next;
+      save();
+      render();
+    }
+
+    function addTodoItem() {
+      var el = document.getElementById('todoIn');
+      if (!el) return;
+      var text = el.value.trim();
+      if (!text) return;
+      if (!Array.isArray(state.todoList)) state.todoList = [];
+      state.todoList.push({ id: Date.now(), text: text, done: false });
+      save();
+      render();
+    }
+
+    function toggleTodoItem(id) {
+      for (var i = 0; i < state.todoList.length; i++) {
+        if (state.todoList[i].id === id) {
+          state.todoList[i].done = !state.todoList[i].done;
+          break;
+        }
+      }
+      save();
+      render();
+    }
+
+    function deleteTodoItem(id) {
+      var next = [];
+      for (var i = 0; i < state.todoList.length; i++) {
+        if (state.todoList[i].id !== id) next.push(state.todoList[i]);
+      }
+      state.todoList = next;
+      save();
+      render();
+    }
+
+    function renderRoutineCard(title, key, inputId, placeholder) {
+      var today = todayDateLabel();
+      var list = Array.isArray(state[key]) ? state[key] : [];
+      var rows = '';
+      if (list.length) {
+        for (var i = 0; i < list.length; i++) {
+          var item = list[i];
+          var done = item.lastDoneDate === today;
+          rows += '<div class="row">' +
+            '<div style="display:flex;align-items:center;gap:10px">' +
+            '<button type="button" class="check-btn' + (done ? ' done' : '') + '" onclick="toggleRoutineItem(\'' + key + '\',' + item.id + ')">' + (done ? '✓' : '') + '</button>' +
+            '<span style="' + (done ? 'text-decoration:line-through;color:var(--muted)' : '') + '">' + item.name + '</span>' +
+            '</div>' +
+            '<button type="button" class="btn ghost sm" onclick="deleteRoutineItem(\'' + key + '\',' + item.id + ')">×</button></div>';
+        }
+      } else {
+        rows = '<p class="muted">' + t('Brak czynności. Dodaj pierwszą powyżej.', 'No steps yet. Add one above.') + '</p>';
+      }
+
+      return '<div class="card">' +
+        '<p class="label">' + title + '</p>' +
+        '<div class="form-row">' +
+        '<input id="' + inputId + '" placeholder="' + placeholder + '" />' +
+        '<button type="button" class="btn gold sm" onclick="addRoutineItem(\'' + key + '\',\'' + inputId + '\')">' + t('Dodaj', 'Add') + '</button>' +
+        '</div>' +
+        rows +
+        '</div>';
+    }
+
+    function viewHabits() {
+      var today = todayDateLabel();
+      var morningCard = renderRoutineCard(t('Poranna rutyna', 'Morning routine'), 'morningRoutine', 'mornIn', t('Dodaj czynność poranną...', 'Add morning step...'));
+      var eveningCard = renderRoutineCard(t('Wieczorna rutyna', 'Evening routine'), 'eveningRoutine', 'evenIn', t('Dodaj czynność wieczorną...', 'Add evening step...'));
+
+      var habitRows = '';
+      if (state.habits.length) {
+        for (var i = 0; i < state.habits.length; i++) {
+          var h = state.habits[i];
+          var done = h.lastDoneDate === today;
+          habitRows += '<div class="row">' +
+            '<div style="display:flex;align-items:center;gap:10px">' +
+            '<button type="button" class="check-btn' + (done ? ' done' : '') + '" onclick="toggleHabitToday(' + h.id + ')">' + (done ? '✓' : '') + '</button>' +
+            '<span style="' + (done ? 'text-decoration:line-through;color:var(--muted)' : '') + '">' + h.name + '</span>' +
+            '</div>' +
+            '<div class="row-right">' +
+            '<span class="chip-tag" style="margin-left:0">' + (Number(h.streak) || 0) + ' ' + t('dni', 'd') + '</span>' +
+            '<button type="button" class="btn ghost sm" onclick="deleteHabitItem(' + h.id + ')">×</button>' +
+            '</div></div>';
+        }
+      } else {
+        habitRows = '<p class="muted">' + t('Brak nawyków. Dodaj pierwszy powyżej.', 'No habits yet. Add one above.') + '</p>';
+      }
+
+      var habitsCard = '<div class="card">' +
+        '<p class="label">' + t('Nawyki', 'Habits') + '</p>' +
+        '<div class="form-row">' +
+        '<input id="habitIn" placeholder="' + t('Dodaj nawyk...', 'Add habit...') + '" />' +
+        '<button type="button" class="btn gold sm" onclick="addHabitItem()">' + t('Dodaj', 'Add') + '</button>' +
+        '</div>' +
+        habitRows +
+        '</div>';
+
+      return morningCard + eveningCard + habitsCard;
+    }
+
+    /* DIETA */
+    function setDietTab(tab) {
+      state.dietTab = tab;
+      save();
+      render();
+    }
+
+    function setDietDay(dayIdx) {
+      state.dietDay = dayIdx;
+      save();
+      render();
+    }
+
+    function addPlannedMeal() {
+      var typeEl = document.getElementById('mpType');
+      var nameEl = document.getElementById('mpName');
+      var kcalEl = document.getElementById('mpKcal');
+      if (!nameEl || !nameEl.value.trim()) return;
+      var day = Number(state.dietDay) || 0;
+      if (!state.mealPlan || typeof state.mealPlan !== 'object') state.mealPlan = emptyWeekPlan();
+      if (!Array.isArray(state.mealPlan[day])) state.mealPlan[day] = [];
+      state.mealPlan[day].push({
+        id: Date.now(),
+        type: typeEl ? typeEl.value : 'Obiad',
+        name: nameEl.value.trim(),
+        kcal: kcalEl && Number(kcalEl.value) > 0 ? Math.round(Number(kcalEl.value)) : 0
+      });
+      save();
+      render();
+    }
+
+    function deletePlannedMeal(day, id) {
+      if (!state.mealPlan || !Array.isArray(state.mealPlan[day])) return;
+      var next = [];
+      for (var i = 0; i < state.mealPlan[day].length; i++) {
+        if (state.mealPlan[day][i].id !== id) next.push(state.mealPlan[day][i]);
+      }
+      state.mealPlan[day] = next;
+      save();
+      render();
+    }
+
+    function archiveCurrentMealPlan() {
+      if (countPlanMeals(state.mealPlan) === 0) return;
+      state.mealPlanHistory.unshift({
+        weekStart: state.mealPlanWeekStart || currentWeekStartKey(),
+        plan: JSON.parse(JSON.stringify(state.mealPlan))
+      });
+      state.mealPlan = emptyWeekPlan();
+      state.selectedHistoryIdx = 0;
+      save();
+      render();
+    }
+
+    function toggleHistoryWeek(idx) {
+      state.selectedHistoryIdx = (state.selectedHistoryIdx === idx) ? null : idx;
+      render();
+    }
+
+    function addShoppingItem() {
+      var el = document.getElementById('shopIn');
+      if (!el || !el.value.trim()) return;
+      if (!Array.isArray(state.shoppingList)) state.shoppingList = [];
+      state.shoppingList.unshift({ id: Date.now(), text: el.value.trim(), done: false });
+      save();
+      render();
+    }
+
+    function toggleShoppingItem(id) {
+      for (var i = 0; i < state.shoppingList.length; i++) {
+        if (state.shoppingList[i].id === id) {
+          state.shoppingList[i].done = !state.shoppingList[i].done;
+          break;
+        }
+      }
+      save();
+      render();
+    }
+
+    function deleteShoppingItem(id) {
+      var next = [];
+      for (var i = 0; i < state.shoppingList.length; i++) {
+        if (state.shoppingList[i].id !== id) next.push(state.shoppingList[i]);
+      }
+      state.shoppingList = next;
+      save();
+      render();
+    }
+
+    function clearBoughtShopping() {
+      var next = [];
+      for (var i = 0; i < state.shoppingList.length; i++) {
+        if (!state.shoppingList[i].done) next.push(state.shoppingList[i]);
+      }
+      state.shoppingList = next;
+      save();
+      render();
+    }
+
+    function addCalorieEntry() {
+      var nameEl = document.getElementById('calName');
+      var kcalEl = document.getElementById('calKcal');
+      if (!nameEl || !kcalEl) return;
+      var name = nameEl.value.trim();
+      var kcal = Math.round(Number(kcalEl.value) || 0);
+      if (!name || kcal <= 0) return;
+      if (!Array.isArray(state.calorieLog)) state.calorieLog = [];
+      state.calorieLog.unshift({ id: Date.now(), name: name, kcal: kcal });
+      save();
+      render();
+    }
+
+    function deleteCalorieEntry(id) {
+      var next = [];
+      for (var i = 0; i < state.calorieLog.length; i++) {
+        if (state.calorieLog[i].id !== id) next.push(state.calorieLog[i]);
+      }
+      state.calorieLog = next;
+      save();
+      render();
+    }
+
+    function viewDiet() {
+      var tab = state.dietTab || 'planner';
+      var tabsHtml = '<div class="card" style="padding-bottom:12px">' +
+        '<p class="label">' + t('Dieta', 'Diet') + '</p>' +
+        '<div class="diet-tabs">' +
+        '<button type="button" class="btn ' + (tab === 'planner' ? 'active-pill' : 'ghost') + '" onclick="setDietTab(\'planner\')">' + t('Planer', 'Planner') + '</button>' +
+        '<button type="button" class="btn ' + (tab === 'shopping' ? 'active-pill' : 'ghost') + '" onclick="setDietTab(\'shopping\')">' + t('Zakupy', 'Shopping') + '</button>' +
+        '<button type="button" class="btn ' + (tab === 'calories' ? 'active-pill' : 'ghost') + '" onclick="setDietTab(\'calories\')">' + t('Kalorie', 'Calories') + '</button>' +
+        '</div>' +
+        '<button type="button" class="btn gold" onclick="go(\'calculators\')">' + t('Kalkulatory PPM / CMP / BMI / WHR', 'Calculators') + '</button>' +
+        '</div>';
+
+      var bodyHtml = '';
+
+      if (tab === 'planner') {
+        var days = weekDays();
+        var selDay = Number(state.dietDay) || 0;
+        var pillsHtml = '';
+        for (var i = 0; i < days.length; i++) {
+          pillsHtml += '<button type="button" class="day-pill' + (selDay === i ? ' active' : '') + '" onclick="setDietDay(' + i + ')">' + days[i].label + '</button>';
+        }
+
+        var mealOpts = '';
+        for (var mt = 0; mt < MEAL_TYPES.length; mt++) {
+          mealOpts += '<option value="' + MEAL_TYPES[mt] + '">' + MEAL_TYPES[mt] + '</option>';
+        }
+
+        var dayMeals = (state.mealPlan && Array.isArray(state.mealPlan[selDay])) ? state.mealPlan[selDay] : [];
+        var dayMealsHtml = '';
+        var dayKcal = 0;
+        if (dayMeals.length) {
+          for (var j = 0; j < dayMeals.length; j++) {
+            var m = dayMeals[j];
+            dayKcal += Number(m.kcal) || 0;
+            dayMealsHtml += '<div class="row">' +
+              '<div><strong>' + m.name + '</strong><span class="chip-tag">' + (m.type || '') + '</span></div>' +
+              '<div class="row-right">' + (m.kcal > 0 ? '<span class="muted">' + m.kcal + ' kcal</span>' : '') +
+              '<button type="button" class="btn ghost sm" onclick="deletePlannedMeal(' + selDay + ',' + m.id + ')">×</button></div></div>';
+          }
+        } else {
+          dayMealsHtml = '<p class="muted">' + t('Brak zaplanowanych posiłków na ten dzień.', 'No meals planned for this day.') + '</p>';
+        }
+
+        var historyHtml = '';
+        if (state.mealPlanHistory.length) {
+          for (var hi = 0; hi < state.mealPlanHistory.length; hi++) {
+            var entry = state.mealPlanHistory[hi];
+            var isOpen = state.selectedHistoryIdx === hi;
+            var details = '';
+            if (isOpen && entry.plan) {
+              for (var hd = 0; hd < 7; hd++) {
+                var hList = Array.isArray(entry.plan[hd]) ? entry.plan[hd] : [];
+                if (!hList.length) continue;
+                var hNames = [];
+                for (var hm = 0; hm < hList.length; hm++) hNames.push(hList[hm].name + (hList[hm].kcal ? ' (' + hList[hm].kcal + ' kcal)' : ''));
+                details += '<div class="muted" style="font-size:12px;margin-top:4px"><strong>' + days[hd].label + ':</strong> ' + hNames.join(', ') + '</div>';
+              }
+            }
+            historyHtml += '<div class="goal-box" style="cursor:pointer" onclick="toggleHistoryWeek(' + hi + ')">' +
+              '<div class="goal-head"><strong>' + t('Tydzień od ', 'Week of ') + entry.weekStart + '</strong>' +
+              '<span class="muted" style="font-size:12px">' + countPlanMeals(entry.plan) + ' ' + t('pos.', 'meals') + '</span></div>' +
+              details + '</div>';
+          }
+        } else {
+          historyHtml = '<p class="muted">' + t('Brak zarchiwizowanych tygodni.', 'No archived weeks yet.') + '</p>';
+        }
+
+        bodyHtml = '<div class="card">' +
+          '<div class="goal-head" style="margin-bottom:8px">' +
+          '<p class="label" style="margin:0">' + t('Planer posiłków · tydzień od ', 'Meal planner · week of ') + (state.mealPlanWeekStart || currentWeekStartKey()) + '</p>' +
+          (dayKcal > 0 ? '<span class="muted" style="font-size:12px">' + dayKcal + ' kcal</span>' : '') +
+          '</div>' +
+          '<div class="day-pills">' + pillsHtml + '</div>' +
+          '<div class="form-row">' +
+          '<select id="mpType" style="flex:0 0 125px">' + mealOpts + '</select>' +
+          '<input id="mpName" placeholder="' + t('Nazwa posiłku...', 'Meal name...') + '" />' +
+          '<input id="mpKcal" type="number" min="0" placeholder="kcal" style="flex:0 0 84px" />' +
+          '</div>' +
+          '<div class="form-row">' +
+          '<button type="button" class="btn" onclick="addPlannedMeal()">' + t('Dodaj do dnia', 'Add to day') + '</button>' +
+          '<button type="button" class="btn ghost" onclick="archiveCurrentMealPlan()">' + t('Zapisz w historii i wyczyść', 'Archive & clear') + '</button>' +
+          '</div>' +
+          dayMealsHtml +
+          '</div>' +
+          '<div class="card"><p class="label">' + t('Historia tygodni', 'Week history') + '</p>' + historyHtml + '</div>';
+      } else if (tab === 'shopping') {
+        var shopRows = '';
+        var boughtCount = 0;
+        if (state.shoppingList.length) {
+          for (var s = 0; s < state.shoppingList.length; s++) {
+            var it = state.shoppingList[s];
+            if (it.done) boughtCount++;
+            shopRows += '<div class="row">' +
+              '<div style="display:flex;align-items:center;gap:10px">' +
+              '<button type="button" class="check-btn' + (it.done ? ' done' : '') + '" onclick="toggleShoppingItem(' + it.id + ')">' + (it.done ? '✓' : '') + '</button>' +
+              '<span style="' + (it.done ? 'text-decoration:line-through;color:var(--muted)' : '') + '">' + it.text + '</span>' +
+              '</div>' +
+              '<button type="button" class="btn ghost sm" onclick="deleteShoppingItem(' + it.id + ')">×</button></div>';
+          }
+        } else {
+          shopRows = '<p class="muted">' + t('Lista zakupów jest pusta.', 'Shopping list is empty.') + '</p>';
+        }
+
+        bodyHtml = '<div class="card">' +
+          '<div class="goal-head" style="margin-bottom:8px">' +
+          '<p class="label" style="margin:0">' + t('Lista zakupów', 'Shopping list') + '</p>' +
+          (boughtCount > 0 ? '<button type="button" class="btn ghost sm" onclick="clearBoughtShopping()">' + t('Wyczyść kupione', 'Clear bought') + '</button>' : '') +
+          '</div>' +
+          '<div class="form-row">' +
+          '<input id="shopIn" placeholder="' + t('Dodaj produkt...', 'Add item...') + '" />' +
+          '<button type="button" class="btn gold sm" onclick="addShoppingItem()">' + t('Dodaj', 'Add') + '</button>' +
+          '</div>' +
+          shopRows +
+          '</div>';
+      } else {
+        var targetKcal = calcTdee();
+        var consumed = 0;
+        var calRows = '';
+        if (state.calorieLog.length) {
+          for (var c = 0; c < state.calorieLog.length; c++) {
+            var ce = state.calorieLog[c];
+            consumed += Number(ce.kcal) || 0;
+            calRows += '<div class="row"><strong>' + ce.name + '</strong>' +
+              '<div class="row-right"><span class="muted">' + ce.kcal + ' kcal</span>' +
+              '<button type="button" class="btn ghost sm" onclick="deleteCalorieEntry(' + ce.id + ')">×</button></div></div>';
+          }
+        } else {
+          calRows = '<p class="muted">' + t('Brak wpisów na dzisiaj.', 'No entries for today.') + '</p>';
+        }
+        var left = targetKcal - consumed;
+        var pct = targetKcal > 0 ? Math.min(100, Math.round((consumed / targetKcal) * 100)) : 0;
+
+        bodyHtml = '<div class="card">' +
+          '<p class="label">' + t('Licznik kalorii (wg CMP z kalkulatora)', 'Calorie counter (by TDEE)') + '</p>' +
+          '<div class="val">' + consumed + ' <span style="font-size:14px;color:var(--muted);font-weight:400">/ ' + targetKcal + ' kcal</span></div>' +
+          '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
+          '<div class="grid2">' +
+          '<div class="mini-stat"><span class="muted">' + t('Postęp', 'Progress') + '</span><strong>' + pct + '%</strong></div>' +
+          '<div class="mini-stat"><span class="muted">' + (left >= 0 ? t('Pozostało', 'Remaining') : t('Ponad cel', 'Over goal')) + '</span><strong>' + Math.abs(left) + ' kcal</strong></div>' +
+          '</div></div>' +
+          '<div class="card">' +
+          '<p class="label">' + t('Dodaj posiłek na dzisiaj', 'Add meal for today') + '</p>' +
+          '<div class="form-row">' +
+          '<input id="calName" placeholder="' + t('Co zjedzono?', 'What did you eat?') + '" />' +
+          '<input id="calKcal" type="number" min="1" placeholder="kcal" style="flex:0 0 95px" />' +
+          '<button type="button" class="btn gold sm" onclick="addCalorieEntry()">' + t('Dodaj', 'Add') + '</button>' +
+          '</div>' +
+          calRows +
+          '</div>';
+      }
+
+      return tabsHtml + bodyHtml;
+    }
+
+    function saveCalcData() {
+      var sexEl = document.getElementById('cSex');
+      var ageEl = document.getElementById('cAge');
+      var palEl = document.getElementById('cPal');
+      var wEl = document.getElementById('cWeight');
+      var hEl = document.getElementById('cHeight');
+      var waistEl = document.getElementById('cWaist');
+      var hipEl = document.getElementById('cHip');
+
+      state.calc = {
+        sex: sexEl ? sexEl.value : (state.calc.sex || 'f'),
+        age: ageEl ? Math.max(10, Math.min(110, Number(ageEl.value) || 30)) : state.calc.age,
+        pal: palEl ? Math.max(1.1, Math.min(2.5, Number(palEl.value) || 1.4)) : state.calc.pal,
+        weight: wEl ? Math.max(20, Math.min(300, Number(wEl.value) || 65)) : state.calc.weight,
+        height: hEl ? Math.max(100, Math.min(240, Number(hEl.value) || 168)) : state.calc.height,
+        waist: waistEl ? Math.max(30, Math.min(220, Number(waistEl.value) || 72)) : state.calc.waist,
+        hip: hipEl ? Math.max(40, Math.min(240, Number(hipEl.value) || 98)) : state.calc.hip
+      };
+      state.calcSavedNotice = t('Dane zapisane — zostaną do czasu zmiany.', 'Data saved until you change them.');
+      save();
+      render();
+    }
+
+    function bmiStatusText(bmiVal) {
+      var b = Number(bmiVal) || 0;
+      if (b < 18.5) return t('Niedowaga (< 18,5)', 'Underweight (< 18.5)');
+      if (b < 25) return t('Norma (18,5–24,9)', 'Normal (18.5–24.9)');
+      if (b < 30) return t('Nadwaga (25–29,9)', 'Overweight (25–29.9)');
+      return t('Otyłość (≥ 30)', 'Obesity (≥ 30)');
+    }
+
+    function whrStatusText(whrVal, sex) {
+      var w = Number(whrVal) || 0;
+      var limit = sex === 'f' ? 0.85 : 0.90;
+      return w <= limit
+        ? t('Norma (≤ ' + limit.toFixed(2) + ')', 'Normal (≤ ' + limit.toFixed(2) + ')')
+        : t('Podwyższony (> ' + limit.toFixed(2) + ')', 'Elevated (> ' + limit.toFixed(2) + ')');
+    }
+
+    function viewCalculators() {
+      var c = state.calc || { sex: 'f', age: 34, weight: 65, height: 168, pal: 1.55, waist: 72, hip: 98 };
+      var bmr = c.sex === 'f' ? (10 * c.weight + 6.25 * c.height - 5 * c.age - 161) : (10 * c.weight + 6.25 * c.height - 5 * c.age + 5);
+      var tdee = Math.round(bmr * c.pal);
+      var bmi = (c.weight / Math.pow(c.height / 100, 2)).toFixed(1);
+      var whr = (c.waist / c.hip).toFixed(2);
+
+      return '<div class="card">' +
+        '<p class="label">' + t('Twoje dane (zapisują się na stałe do zmiany)', 'Your data (saved until changed)') + '</p>' +
+        '<div class="field" style="margin-bottom:10px">' +
+        '<label for="cSex">' + t('Płeć', 'Sex') + '</label>' +
+        '<select id="cSex" onchange="saveCalcData()">' +
+        '<option value="f"' + (c.sex === 'f' ? ' selected' : '') + '>' + t('Kobieta', 'Female') + '</option>' +
+        '<option value="m"' + (c.sex === 'm' ? ' selected' : '') + '>' + t('Mężczyzna', 'Male') + '</option>' +
+        '</select></div>' +
+        '<div class="grid2" style="margin-bottom:10px">' +
+        '<div class="field"><label for="cAge">' + t('Wiek (lata)', 'Age (years)') + '</label><input id="cAge" type="number" min="10" max="110" value="' + c.age + '" onchange="saveCalcData()" /></div>' +
+        '<div class="field"><label for="cPal">' + t('Aktywność (PAL)', 'Activity (PAL)') + '</label><input id="cPal" type="number" min="1.1" max="2.5" step="0.05" value="' + c.pal + '" onchange="saveCalcData()" /></div>' +
+        '<div class="field"><label for="cWeight">' + t('Waga (kg)', 'Weight (kg)') + '</label><input id="cWeight" type="number" min="20" max="300" step="0.1" value="' + c.weight + '" onchange="saveCalcData()" /></div>' +
+        '<div class="field"><label for="cHeight">' + t('Wzrost (cm)', 'Height (cm)') + '</label><input id="cHeight" type="number" min="100" max="240" value="' + c.height + '" onchange="saveCalcData()" /></div>' +
+        '<div class="field"><label for="cWaist">' + t('Obwód talii (cm)', 'Waist (cm)') + '</label><input id="cWaist" type="number" min="30" max="220" step="0.5" value="' + c.waist + '" onchange="saveCalcData()" /></div>' +
+        '<div class="field"><label for="cHip">' + t('Obwód bioder (cm)', 'Hips (cm)') + '</label><input id="cHip" type="number" min="40" max="240" step="0.5" value="' + c.hip + '" onchange="saveCalcData()" /></div>' +
+        '</div>' +
+        '<p class="muted" style="font-size:12px;margin-bottom:10px">' +
+        t('Podpowiedź PAL: 1.2 brak ruchu · 1.4 lekka · 1.6 umiarkowana (3–4 treningi/tyg.) · 1.8 wysoka.', 'PAL guide: 1.2 sedentary · 1.4 light · 1.6 moderate (3–4 workouts/wk) · 1.8 high.') +
+        '</p>' +
+        '<button type="button" class="btn gold" onclick="saveCalcData()">' + t('Zapisz dane', 'Save data') + '</button>' +
+        (state.calcSavedNotice ? '<p class="muted" style="font-size:12px;color:var(--forest);margin-top:8px;text-align:center">✓ ' + state.calcSavedNotice + '</p>' : '') +
+        '</div>' +
+
+        '<div class="card">' +
+        '<p class="label">' + t('Wyniki i co oznaczają', 'Results and meanings') + '</p>' +
+        '<div class="metric-box">' +
+        '<div class="metric-head"><span class="metric-title">' + t('PPM (Podstawowa Przemiana Materii)', 'BMR (Basal Metabolic Rate)') + '</span><span class="metric-val">' + Math.round(bmr) + ' kcal</span></div>' +
+        '<p class="metric-desc">' + t('Minimum kalorii potrzebne organizmowi w pełnym spoczynku (oddychanie, praca narządów, temperatura ciała).', 'Minimum calories your body needs at complete rest.') + '</p>' +
+        '</div>' +
+        '<div class="metric-box">' +
+        '<div class="metric-head"><span class="metric-title">' + t('CMP (Całkowita Przemiana Materii)', 'TDEE (Total Daily Energy)') + '</span><span class="metric-val">' + tdee + ' kcal</span></div>' +
+        '<p class="metric-desc">' + t('Dzienne zapotrzebowanie z uwzględnieniem ruchu (PAL). Tyle kalorii pozwala utrzymać wagę; jest też celem w zakładce Dieta → Kalorie.', 'Your daily maintenance calories including activity (PAL). Used as the goal in Diet → Calories.') + '</p>' +
+        '</div>' +
+        '<div class="metric-box">' +
+        '<div class="metric-head"><span class="metric-title">' + t('BMI (Wskaźnik masy ciała)', 'BMI (Body Mass Index)') + '</span><span class="metric-val">' + bmi + '</span></div>' +
+        '<p class="metric-desc">' + bmiStatusText(bmi) + ' · ' + t('Stosunek wagi do kwadratu wzrostu. Orientacyjny wskaźnik, nie uwzględnia proporcji mięśni do tkanki tłuszczowej.', 'Weight-to-height ratio. A rough screening metric.') + '</p>' +
+        '</div>' +
+        '<div class="metric-box">' +
+        '<div class="metric-head"><span class="metric-title">' + t('WHR (Talia do bioder)', 'WHR (Waist-to-Hip Ratio)') + '</span><span class="metric-val">' + whr + '</span></div>' +
+        '<p class="metric-desc">' + whrStatusText(whr, c.sex) + ' · ' + t('Pokazuje rozłożenie tkanki tłuszczowej (talia ÷ biodra).', 'Indicates fat distribution (waist ÷ hips).') + '</p>' +
+        '</div>' +
+        '<div style="margin-top:12px"><button type="button" class="btn ghost" onclick="go(\'diet\')">← ' + t('Wróć do Diety', 'Back to Diet') + '</button></div>' +
+        '</div>';
+    }
+
+    /* RUCH */
+    function createWorkout() {
+      var titleEl = document.getElementById('wTitle');
+      var minEl = document.getElementById('wMin');
+      if (!titleEl || !minEl) return;
+      var title = titleEl.value.trim();
+      var minutes = Math.max(1, Math.round(Number(minEl.value) || 0));
+      if (!title) return;
+      if (!Array.isArray(state.workouts)) state.workouts = [];
+      state.workouts.unshift({
+        id: Date.now(),
+        title: title,
+        minutes: minutes,
+        exercises: []
+      });
+      save();
+      render();
+    }
+
+    function deleteWorkout(id) {
+      var next = [];
+      for (var i = 0; i < state.workouts.length; i++) {
+        if (state.workouts[i].id !== id) next.push(state.workouts[i]);
+      }
+      state.workouts = next;
+      save();
+      render();
+    }
+
+    function addExerciseToWorkout(workoutId) {
+      var nameEl = document.getElementById('exName_' + workoutId);
+      var detailEl = document.getElementById('exDetail_' + workoutId);
+      if (!nameEl || !nameEl.value.trim()) return;
+      var name = nameEl.value.trim();
+      var detail = detailEl ? detailEl.value.trim() : '';
+      for (var i = 0; i < state.workouts.length; i++) {
+        if (state.workouts[i].id === workoutId) {
+          if (!Array.isArray(state.workouts[i].exercises)) state.workouts[i].exercises = [];
+          state.workouts[i].exercises.push({ id: Date.now(), name: name, detail: detail });
+          break;
+        }
+      }
+      save();
+      render();
+    }
+
+    function deleteExerciseFromWorkout(workoutId, exId) {
+      for (var i = 0; i < state.workouts.length; i++) {
+        if (state.workouts[i].id === workoutId && Array.isArray(state.workouts[i].exercises)) {
+          var next = [];
+          for (var j = 0; j < state.workouts[i].exercises.length; j++) {
+            if (state.workouts[i].exercises[j].id !== exId) next.push(state.workouts[i].exercises[j]);
+          }
+          state.workouts[i].exercises = next;
+          break;
+        }
+      }
+      save();
+      render();
+    }
+
+    function isWorkoutDoneOnDate(workoutId, dateStr) {
+      var hist = Array.isArray(state.workoutHistory) ? state.workoutHistory : [];
+      for (var i = 0; i < hist.length; i++) {
+        if (hist[i].workoutId === workoutId && hist[i].date === dateStr) return true;
+      }
+      return false;
+    }
+
+    function toggleWorkoutToday(workoutId) {
+      var today = todayDateLabel();
+      var w = null;
+      for (var i = 0; i < state.workouts.length; i++) {
+        if (state.workouts[i].id === workoutId) { w = state.workouts[i]; break; }
+      }
+      if (!w) return;
+      if (!Array.isArray(state.workoutHistory)) state.workoutHistory = [];
+
+      var exists = false;
+      var next = [];
+      for (var j = 0; j < state.workoutHistory.length; j++) {
+        var h = state.workoutHistory[j];
+        if (h.workoutId === workoutId && h.date === today) {
+          exists = true;
+        } else {
+          next.push(h);
+        }
+      }
+      if (!exists) {
+        next.unshift({
+          id: Date.now(),
+          workoutId: workoutId,
+          title: w.title,
+          minutes: Number(w.minutes) || 0,
+          date: today
+        });
+      }
+      state.workoutHistory = next;
+      state.moveMonth = today.slice(0, 7);
+      state.selectedMoveDate = today;
+      save();
+      render();
+    }
+
+    function shiftMoveMonth(delta) {
+      state.moveMonth = shiftMonthKey(state.moveMonth || currentMonthKey(), delta);
+      save();
+      render();
+    }
+
+    function selectMoveDate(dateStr) {
+      state.selectedMoveDate = dateStr;
+      save();
+      render();
+    }
+
+    function viewMovement() {
+      var today = todayDateLabel();
+      var workouts = Array.isArray(state.workouts) ? state.workouts : [];
+      var hist = Array.isArray(state.workoutHistory) ? state.workoutHistory : [];
+
+      var createCard = '<div class="card">' +
+        '<p class="label">' + t('Utwórz trening', 'Create workout') + '</p>' +
+        '<div class="form-row">' +
+        '<input id="wTitle" placeholder="' + t('Nazwa treningu...', 'Workout name...') + '" />' +
+        '<input id="wMin" type="number" min="1" placeholder="' + t('Czas (min)', 'Minutes') + '" style="flex:0 0 110px" />' +
+        '</div>' +
+        '<button type="button" class="btn gold" onclick="createWorkout()">' + t('Zapisz trening', 'Save workout') + '</button>' +
+        '</div>';
+
+      var listHtml = '';
+      if (workouts.length) {
+        for (var i = 0; i < workouts.length; i++) {
+          var w = workouts[i];
+          var doneToday = isWorkoutDoneOnDate(w.id, today);
+          var exs = Array.isArray(w.exercises) ? w.exercises : [];
+          var exHtml = '';
+          if (exs.length) {
+            exHtml += '<div class="ex-list">';
+            for (var j = 0; j < exs.length; j++) {
+              var ex = exs[j];
+              exHtml += '<div class="ex-row">' +
+                '<span>' + ex.name + (ex.detail ? '<span class="chip-tag">' + ex.detail + '</span>' : '') + '</span>' +
+                '<button type="button" class="ev-del" onclick="deleteExerciseFromWorkout(' + w.id + ',' + ex.id + ')">×</button>' +
+                '</div>';
+            }
+            exHtml += '</div>';
+          }
+
+          listHtml += '<div class="goal-box">' +
+            '<div class="goal-head">' +
+            '<div style="display:flex;align-items:center;gap:10px">' +
+            '<button type="button" class="check-btn' + (doneToday ? ' done' : '') + '" onclick="toggleWorkoutToday(' + w.id + ')">' + (doneToday ? '✓' : '') + '</button>' +
+            '<div><strong style="' + (doneToday ? 'text-decoration:line-through;color:var(--muted)' : '') + '">' + w.title + '</strong>' +
+            '<span class="muted" style="display:block;font-size:12px">' + (Number(w.minutes) || 0) + ' min</span></div>' +
+            '</div>' +
+            '<button type="button" class="btn ghost sm" onclick="deleteWorkout(' + w.id + ')">×</button>' +
+            '</div>' +
+            exHtml +
+            '<div class="form-row" style="margin-top:8px;margin-bottom:0">' +
+            '<input id="exName_' + w.id + '" placeholder="' + t('Dodaj ćwiczenie...', 'Add exercise...') + '" />' +
+            '<input id="exDetail_' + w.id + '" placeholder="' + t('Serie / czas', 'Sets / time') + '" style="flex:0 0 115px" />' +
+            '<button type="button" class="btn ghost sm" onclick="addExerciseToWorkout(' + w.id + ')">' + t('Dodaj', 'Add') + '</button>' +
+            '</div></div>';
+        }
+      } else {
+        listHtml = '<p class="muted">' + t('Brak treningów. Utwórz pierwszy powyżej.', 'No workouts yet. Create one above.') + '</p>';
+      }
+
+      var workoutsCard = '<div class="card">' +
+        '<p class="label">' + t('Twoje treningi (odznacz wykonane dzisiaj)', 'Your workouts (mark done today)') + '</p>' +
+        listHtml +
+        '</div>';
+
+      var moveMonth = state.moveMonth || currentMonthKey();
+      var mParts = moveMonth.split('-');
+      var mYear = parseInt(mParts[0], 10);
+      var mIdx = parseInt(mParts[1], 10) - 1;
+      var firstDay = new Date(mYear, mIdx, 1);
+      var daysInMonth = new Date(mYear, mIdx + 1, 0).getDate();
+      var startOffset = (firstDay.getDay() + 6) % 7;
+
+      var dayStats = {};
+      var monthCount = 0;
+      var monthMinutes = 0;
+      for (var h = 0; h < hist.length; h++) {
+        var entry = hist[h];
+        if (!entry || !entry.date) continue;
+        if (entry.date.slice(0, 7) === moveMonth) {
+          monthCount++;
+          monthMinutes += Number(entry.minutes) || 0;
+          if (!dayStats[entry.date]) dayStats[entry.date] = [];
+          dayStats[entry.date].push(entry);
+        }
+      }
+
+      var dows = state.lang === 'pl'
+        ? ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd']
+        : ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+      var calCells = '';
+      for (var d = 0; d < dows.length; d++) {
+        calCells += '<div class="cal-dow">' + dows[d] + '</div>';
+      }
+      for (var e = 0; e < startOffset; e++) {
+        calCells += '<div class="cal-day empty"></div>';
+      }
+      for (var dayNum = 1; dayNum <= daysInMonth; dayNum++) {
+        var dateStr = moveMonth + '-' + String(dayNum).padStart(2, '0');
+        var hasW = Array.isArray(dayStats[dateStr]) && dayStats[dateStr].length > 0;
+        var isSel = state.selectedMoveDate === dateStr;
+        calCells += '<button type="button" class="cal-day' + (hasW ? ' has-workout' : '') + (isSel ? ' selected' : '') + '" onclick="selectMoveDate(\'' + dateStr + '\')">' +
+          '<span>' + dayNum + '</span>' + (hasW ? '<span class="cal-dot"></span>' : '') + '</button>';
+      }
+
+      var selDate = state.selectedMoveDate || today;
+      var selEntries = [];
+      for (var k = 0; k < hist.length; k++) {
+        if (hist[k].date === selDate) selEntries.push(hist[k]);
+      }
+      var selHtml = '';
+      if (selEntries.length) {
+        for (var s = 0; s < selEntries.length; s++) {
+          selHtml += '<div class="row"><strong>' + selEntries[s].title + '</strong><span class="muted">' + (Number(selEntries[s].minutes) || 0) + ' min</span></div>';
+        }
+      } else {
+        selHtml = '<p class="muted">' + t('Brak treningów w tym dniu.', 'No workouts on this day.') + '</p>';
+      }
+
+      var calCard = '<div class="card">' +
+        '<div class="goal-head" style="margin-bottom:10px">' +
+        '<p class="label" style="margin:0">' + t('Kalendarz treningów', 'Workout calendar') + '</p>' +
+        '<div class="row-right">' +
+        '<button type="button" class="btn ghost sm" onclick="shiftMoveMonth(-1)">‹</button>' +
+        '<strong>' + moveMonth + '</strong>' +
+        '<button type="button" class="btn ghost sm" onclick="shiftMoveMonth(1)">›</button>' +
+        '</div></div>' +
+        '<div class="grid2" style="margin-bottom:12px">' +
+        '<div class="mini-stat"><span class="muted">' + t('Treningi w miesiącu', 'Workouts this month') + '</span><strong>' + monthCount + '</strong></div>' +
+        '<div class="mini-stat"><span class="muted">' + t('Łączny czas', 'Total time') + '</span><strong>' + monthMinutes + ' min</strong></div>' +
+        '</div>' +
+        '<div class="cal-grid">' + calCells + '</div>' +
+        '<div style="margin-top:12px"><p class="label">' + t('Dzień: ', 'Day: ') + selDate + '</p>' + selHtml + '</div>' +
+        '</div>';
+
+      return createCard + workoutsCard + calCard;
+    }
+
+    function viewSettings() {
+      return '<div class="card"><p class="label">' + t('Ustawienia', 'Settings') + '</p>' +
+        '<div class="row"><span>' + t('Język', 'Language') + '</span><button type="button" class="btn ghost sm" onclick="state.lang=state.lang===\'pl\'?\'en\':\'pl\';save();render();">' + state.lang.toUpperCase() + '</button></div>' +
+        '<div class="row"><span>' + t('Tryb offline', 'Offline mode') + '</span><strong>ON</strong></div>' +
+        '<div style="margin-top:12px"><button type="button" class="btn" onclick="go(\'home\')">← ' + t('Wróć na Start', 'Back to Home') + '</button></div></div>';
+    }
 
     render();
   </script>
