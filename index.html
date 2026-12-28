@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Armonía" />
-  <link rel="apple-touch-icon" href="icon.jpg?v=23" />
+  <link rel="apple-touch-icon" href="icon.jpg?v=24" />
   <title>Armonía</title>
   <style>
     :root {
@@ -266,6 +266,36 @@
       gap: 8px;
       margin-bottom: 14px;
     }
+    .diet-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .day-pills {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 10px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .day-pill {
+      flex: 0 0 auto;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--forest);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .day-pill.active {
+      background: var(--forest);
+      border-color: var(--forest);
+      color: var(--gold);
+    }
     .breath-box {
       background: var(--bg);
       border: 1px solid var(--line);
@@ -340,7 +370,7 @@
       }
     });
 
-    var STORAGE_KEY = 'armonia_pwa_v20';
+    var STORAGE_KEY = 'armonia_pwa_v21';
     var QUOTES = [
       '„Spokój zaczyna się tam, gdzie przestajesz spieszyć się z samym sobą.”',
       '„Małe kroki powtarzane codziennie budują trwałą równowagę.”',
@@ -348,6 +378,7 @@
       '„Porządek na zewnątrz pomaga uspokoić myśli w środku.”'
     ];
     var FIN_CATEGORIES = ['Dom', 'Jedzenie', 'Transport', 'Zdrowie', 'Praca', 'Inne'];
+    var MEAL_TYPES = ['Śniadanie', 'II śniadanie', 'Obiad', 'Podwieczorek', 'Kolacja', 'Przekąska'];
     var BREATH_METHODS = {
       '478': {
         label: '4-7-8',
@@ -382,6 +413,10 @@
       'Co w Twoim otoczeniu daje Ci dziś najwięcej spokoju?'
     ];
 
+    function emptyWeekPlan() {
+      return { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
+    }
+
     function currentMonthKey() {
       var d = new Date();
       return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
@@ -390,6 +425,13 @@
     function todayDateLabel() {
       var d = new Date();
       return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    function currentWeekStartKey() {
+      var now = new Date();
+      var offset = (now.getDay() + 6) % 7;
+      var mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset);
+      return mon.getFullYear() + '-' + String(mon.getMonth() + 1).padStart(2, '0') + '-' + String(mon.getDate()).padStart(2, '0');
     }
 
     function yesterdayDateLabel() {
@@ -405,6 +447,23 @@
       if (!y || !m) return currentMonthKey();
       var d = new Date(y, m - 2, 1);
       return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    }
+
+    function countPlanMeals(plan) {
+      var total = 0;
+      if (!plan || typeof plan !== 'object') return 0;
+      for (var d = 0; d < 7; d++) {
+        if (Array.isArray(plan[d])) total += plan[d].length;
+      }
+      return total;
+    }
+
+    function calcTdee() {
+      var c = state.calc || { sex: 'f', age: 34, weight: 65, height: 168, pal: 1.55 };
+      var bmr = c.sex === 'f'
+        ? (10 * c.weight + 6.25 * c.height - 5 * c.age - 161)
+        : (10 * c.weight + 6.25 * c.height - 5 * c.age + 5);
+      return Math.max(0, Math.round(bmr * (Number(c.pal) || 1.4)));
     }
 
     var state = {
@@ -442,6 +501,15 @@
       ],
       todoList: [],
       todoDate: todayDateLabel(),
+      dietTab: 'planner',
+      dietDay: (new Date().getDay() + 6) % 7,
+      mealPlanWeekStart: currentWeekStartKey(),
+      mealPlan: emptyWeekPlan(),
+      mealPlanHistory: [],
+      selectedHistoryIdx: null,
+      shoppingList: [],
+      calorieLog: [],
+      calorieLogDate: todayDateLabel(),
       meals: [
         { id: 1, name: 'Owsianka z jagodami', done: true },
         { id: 2, name: 'Sałatka z łososiem', done: false }
@@ -458,7 +526,17 @@
     var breathTicker = null;
 
     try {
-      var saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('armonia_pwa_v19') || localStorage.getItem('armonia_pwa_v18') || localStorage.getItem('armonia_pwa_v17') || localStorage.getItem('armonia_pwa_v16') || localStorage.getItem('armonia_pwa_v15') || localStorage.getItem('armonia_pwa_v14') || localStorage.getItem('armonia_pwa_v13') || localStorage.getItem('armonia_pwa_v12') || localStorage.getItem('armonia_pwa_v11');
+      var saved = localStorage.getItem(STORAGE_KEY)
+        || localStorage.getItem('armonia_pwa_v20')
+        || localStorage.getItem('armonia_pwa_v19')
+        || localStorage.getItem('armonia_pwa_v18')
+        || localStorage.getItem('armonia_pwa_v17')
+        || localStorage.getItem('armonia_pwa_v16')
+        || localStorage.getItem('armonia_pwa_v15')
+        || localStorage.getItem('armonia_pwa_v14')
+        || localStorage.getItem('armonia_pwa_v13')
+        || localStorage.getItem('armonia_pwa_v12')
+        || localStorage.getItem('armonia_pwa_v11');
       if (saved) {
         var parsed = JSON.parse(saved);
         if (parsed && typeof parsed === 'object') {
@@ -491,6 +569,10 @@
             if (typeof state.habits[hi].streak !== 'number') state.habits[hi].streak = 0;
           }
           if (!Array.isArray(state.todoList)) state.todoList = [];
+          if (!state.mealPlan || typeof state.mealPlan !== 'object') state.mealPlan = emptyWeekPlan();
+          if (!Array.isArray(state.mealPlanHistory)) state.mealPlanHistory = [];
+          if (!Array.isArray(state.shoppingList)) state.shoppingList = [];
+          if (!Array.isArray(state.calorieLog)) state.calorieLog = [];
           if (!BREATH_METHODS[state.breathMethod]) state.breathMethod = '446';
           state.breathRunning = false;
         }
@@ -500,11 +582,34 @@
     function ensureDailyResets() {
       var today = todayDateLabel();
       var yesterday = yesterdayDateLabel();
+      var thisWeek = currentWeekStartKey();
       var changed = false;
 
       if (state.todoDate !== today) {
         state.todoList = [];
         state.todoDate = today;
+        changed = true;
+      }
+
+      if (state.calorieLogDate !== today) {
+        state.calorieLog = [];
+        state.calorieLogDate = today;
+        changed = true;
+      }
+
+      if (!state.mealPlanWeekStart) {
+        state.mealPlanWeekStart = thisWeek;
+        changed = true;
+      } else if (state.mealPlanWeekStart !== thisWeek) {
+        if (countPlanMeals(state.mealPlan) > 0) {
+          state.mealPlanHistory.unshift({
+            weekStart: state.mealPlanWeekStart,
+            plan: JSON.parse(JSON.stringify(state.mealPlan))
+          });
+        }
+        state.mealPlan = emptyWeekPlan();
+        state.mealPlanWeekStart = thisWeek;
+        state.selectedHistoryIdx = null;
         changed = true;
       }
 
@@ -1497,15 +1602,281 @@
       return morningCard + eveningCard + habitsCard + todoCard;
     }
 
-    function viewDiet() {
-      var rows = '';
-      for (var i = 0; i < state.meals.length; i++) {
-        var m = state.meals[i];
-        rows += '<div class="row" onclick="toggleMeal(' + i + ')" style="cursor:pointer"><span>' + m.name + '</span><span>' + (m.done ? '✓' : '○') + '</span></div>';
-      }
-      return '<div class="card"><button type="button" class="btn gold" onclick="go(\'calculators\')">' + t('Kalkulatory PPM / CMP / BMI / WHR', 'Calculators') + '</button></div><div class="card"><p class="label">' + t('Dieta', 'Diet') + '</p>' + rows + '</div>';
+    /* DIETA */
+    function setDietTab(tab) {
+      state.dietTab = tab;
+      save();
+      render();
     }
-    function toggleMeal(i) { state.meals[i].done = !state.meals[i].done; save(); render(); }
+
+    function setDietDay(dayIdx) {
+      state.dietDay = dayIdx;
+      save();
+      render();
+    }
+
+    function addPlannedMeal() {
+      var typeEl = document.getElementById('mpType');
+      var nameEl = document.getElementById('mpName');
+      var kcalEl = document.getElementById('mpKcal');
+      if (!nameEl || !nameEl.value.trim()) return;
+      var day = Number(state.dietDay) || 0;
+      if (!state.mealPlan || typeof state.mealPlan !== 'object') state.mealPlan = emptyWeekPlan();
+      if (!Array.isArray(state.mealPlan[day])) state.mealPlan[day] = [];
+      state.mealPlan[day].push({
+        id: Date.now(),
+        type: typeEl ? typeEl.value : 'Obiad',
+        name: nameEl.value.trim(),
+        kcal: kcalEl && Number(kcalEl.value) > 0 ? Math.round(Number(kcalEl.value)) : 0
+      });
+      save();
+      render();
+    }
+
+    function deletePlannedMeal(day, id) {
+      if (!state.mealPlan || !Array.isArray(state.mealPlan[day])) return;
+      var next = [];
+      for (var i = 0; i < state.mealPlan[day].length; i++) {
+        if (state.mealPlan[day][i].id !== id) next.push(state.mealPlan[day][i]);
+      }
+      state.mealPlan[day] = next;
+      save();
+      render();
+    }
+
+    function archiveCurrentMealPlan() {
+      if (countPlanMeals(state.mealPlan) === 0) return;
+      state.mealPlanHistory.unshift({
+        weekStart: state.mealPlanWeekStart || currentWeekStartKey(),
+        plan: JSON.parse(JSON.stringify(state.mealPlan))
+      });
+      state.mealPlan = emptyWeekPlan();
+      state.selectedHistoryIdx = 0;
+      save();
+      render();
+    }
+
+    function toggleHistoryWeek(idx) {
+      state.selectedHistoryIdx = (state.selectedHistoryIdx === idx) ? null : idx;
+      render();
+    }
+
+    function addShoppingItem() {
+      var el = document.getElementById('shopIn');
+      if (!el || !el.value.trim()) return;
+      if (!Array.isArray(state.shoppingList)) state.shoppingList = [];
+      state.shoppingList.unshift({ id: Date.now(), text: el.value.trim(), done: false });
+      save();
+      render();
+    }
+
+    function toggleShoppingItem(id) {
+      for (var i = 0; i < state.shoppingList.length; i++) {
+        if (state.shoppingList[i].id === id) {
+          state.shoppingList[i].done = !state.shoppingList[i].done;
+          break;
+        }
+      }
+      save();
+      render();
+    }
+
+    function deleteShoppingItem(id) {
+      var next = [];
+      for (var i = 0; i < state.shoppingList.length; i++) {
+        if (state.shoppingList[i].id !== id) next.push(state.shoppingList[i]);
+      }
+      state.shoppingList = next;
+      save();
+      render();
+    }
+
+    function clearBoughtShopping() {
+      var next = [];
+      for (var i = 0; i < state.shoppingList.length; i++) {
+        if (!state.shoppingList[i].done) next.push(state.shoppingList[i]);
+      }
+      state.shoppingList = next;
+      save();
+      render();
+    }
+
+    function addCalorieEntry() {
+      var nameEl = document.getElementById('calName');
+      var kcalEl = document.getElementById('calKcal');
+      if (!nameEl || !kcalEl) return;
+      var name = nameEl.value.trim();
+      var kcal = Math.round(Number(kcalEl.value) || 0);
+      if (!name || kcal <= 0) return;
+      if (!Array.isArray(state.calorieLog)) state.calorieLog = [];
+      state.calorieLog.unshift({ id: Date.now(), name: name, kcal: kcal });
+      save();
+      render();
+    }
+
+    function deleteCalorieEntry(id) {
+      var next = [];
+      for (var i = 0; i < state.calorieLog.length; i++) {
+        if (state.calorieLog[i].id !== id) next.push(state.calorieLog[i]);
+      }
+      state.calorieLog = next;
+      save();
+      render();
+    }
+
+    function viewDiet() {
+      var tab = state.dietTab || 'planner';
+      var tabsHtml = '<div class="card" style="padding-bottom:12px">' +
+        '<p class="label">' + t('Dieta', 'Diet') + '</p>' +
+        '<div class="diet-tabs">' +
+        '<button type="button" class="btn ' + (tab === 'planner' ? 'active-pill' : 'ghost') + '" onclick="setDietTab(\'planner\')">' + t('Planer', 'Planner') + '</button>' +
+        '<button type="button" class="btn ' + (tab === 'shopping' ? 'active-pill' : 'ghost') + '" onclick="setDietTab(\'shopping\')">' + t('Zakupy', 'Shopping') + '</button>' +
+        '<button type="button" class="btn ' + (tab === 'calories' ? 'active-pill' : 'ghost') + '" onclick="setDietTab(\'calories\')">' + t('Kalorie', 'Calories') + '</button>' +
+        '</div>' +
+        '<button type="button" class="btn gold" onclick="go(\'calculators\')">' + t('Kalkulatory PPM / CMP / BMI / WHR', 'Calculators') + '</button>' +
+        '</div>';
+
+      var bodyHtml = '';
+
+      if (tab === 'planner') {
+        var days = weekDays();
+        var selDay = Number(state.dietDay) || 0;
+        var pillsHtml = '';
+        for (var i = 0; i < days.length; i++) {
+          pillsHtml += '<button type="button" class="day-pill' + (selDay === i ? ' active' : '') + '" onclick="setDietDay(' + i + ')">' + days[i].label + '</button>';
+        }
+
+        var mealOpts = '';
+        for (var mt = 0; mt < MEAL_TYPES.length; mt++) {
+          mealOpts += '<option value="' + MEAL_TYPES[mt] + '">' + MEAL_TYPES[mt] + '</option>';
+        }
+
+        var dayMeals = (state.mealPlan && Array.isArray(state.mealPlan[selDay])) ? state.mealPlan[selDay] : [];
+        var dayMealsHtml = '';
+        var dayKcal = 0;
+        if (dayMeals.length) {
+          for (var j = 0; j < dayMeals.length; j++) {
+            var m = dayMeals[j];
+            dayKcal += Number(m.kcal) || 0;
+            dayMealsHtml += '<div class="row">' +
+              '<div><strong>' + m.name + '</strong><span class="chip-tag">' + (m.type || '') + '</span></div>' +
+              '<div class="row-right">' + (m.kcal > 0 ? '<span class="muted">' + m.kcal + ' kcal</span>' : '') +
+              '<button type="button" class="btn ghost sm" onclick="deletePlannedMeal(' + selDay + ',' + m.id + ')">×</button></div></div>';
+          }
+        } else {
+          dayMealsHtml = '<p class="muted">' + t('Brak zaplanowanych posiłków na ten dzień.', 'No meals planned for this day.') + '</p>';
+        }
+
+        var historyHtml = '';
+        if (state.mealPlanHistory.length) {
+          for (var hi = 0; hi < state.mealPlanHistory.length; hi++) {
+            var entry = state.mealPlanHistory[hi];
+            var isOpen = state.selectedHistoryIdx === hi;
+            var details = '';
+            if (isOpen && entry.plan) {
+              for (var hd = 0; hd < 7; hd++) {
+                var hList = Array.isArray(entry.plan[hd]) ? entry.plan[hd] : [];
+                if (!hList.length) continue;
+                var hNames = [];
+                for (var hm = 0; hm < hList.length; hm++) hNames.push(hList[hm].name + (hList[hm].kcal ? ' (' + hList[hm].kcal + ' kcal)' : ''));
+                details += '<div class="muted" style="font-size:12px;margin-top:4px"><strong>' + days[hd].label + ':</strong> ' + hNames.join(', ') + '</div>';
+              }
+            }
+            historyHtml += '<div class="goal-box" style="cursor:pointer" onclick="toggleHistoryWeek(' + hi + ')">' +
+              '<div class="goal-head"><strong>' + t('Tydzień od ', 'Week of ') + entry.weekStart + '</strong>' +
+              '<span class="muted" style="font-size:12px">' + countPlanMeals(entry.plan) + ' ' + t('pos.', 'meals') + '</span></div>' +
+              details + '</div>';
+          }
+        } else {
+          historyHtml = '<p class="muted">' + t('Brak zarchiwizowanych tygodni.', 'No archived weeks yet.') + '</p>';
+        }
+
+        bodyHtml = '<div class="card">' +
+          '<div class="goal-head" style="margin-bottom:8px">' +
+          '<p class="label" style="margin:0">' + t('Planer posiłków · tydzień od ', 'Meal planner · week of ') + (state.mealPlanWeekStart || currentWeekStartKey()) + '</p>' +
+          (dayKcal > 0 ? '<span class="muted" style="font-size:12px">' + dayKcal + ' kcal</span>' : '') +
+          '</div>' +
+          '<div class="day-pills">' + pillsHtml + '</div>' +
+          '<div class="form-row">' +
+          '<select id="mpType" style="flex:0 0 125px">' + mealOpts + '</select>' +
+          '<input id="mpName" placeholder="' + t('Nazwa posiłku...', 'Meal name...') + '" />' +
+          '<input id="mpKcal" type="number" min="0" placeholder="kcal" style="flex:0 0 84px" />' +
+          '</div>' +
+          '<div class="form-row">' +
+          '<button type="button" class="btn" onclick="addPlannedMeal()">' + t('Dodaj do dnia', 'Add to day') + '</button>' +
+          '<button type="button" class="btn ghost" onclick="archiveCurrentMealPlan()">' + t('Zapisz w historii i wyczyść', 'Archive & clear') + '</button>' +
+          '</div>' +
+          dayMealsHtml +
+          '</div>' +
+          '<div class="card"><p class="label">' + t('Historia tygodni', 'Week history') + '</p>' + historyHtml + '</div>';
+      } else if (tab === 'shopping') {
+        var shopRows = '';
+        var boughtCount = 0;
+        if (state.shoppingList.length) {
+          for (var s = 0; s < state.shoppingList.length; s++) {
+            var it = state.shoppingList[s];
+            if (it.done) boughtCount++;
+            shopRows += '<div class="row">' +
+              '<div style="display:flex;align-items:center;gap:10px">' +
+              '<button type="button" class="check-btn' + (it.done ? ' done' : '') + '" onclick="toggleShoppingItem(' + it.id + ')">' + (it.done ? '✓' : '') + '</button>' +
+              '<span style="' + (it.done ? 'text-decoration:line-through;color:var(--muted)' : '') + '">' + it.text + '</span>' +
+              '</div>' +
+              '<button type="button" class="btn ghost sm" onclick="deleteShoppingItem(' + it.id + ')">×</button></div>';
+          }
+        } else {
+          shopRows = '<p class="muted">' + t('Lista zakupów jest pusta.', 'Shopping list is empty.') + '</p>';
+        }
+
+        bodyHtml = '<div class="card">' +
+          '<div class="goal-head" style="margin-bottom:8px">' +
+          '<p class="label" style="margin:0">' + t('Lista zakupów', 'Shopping list') + '</p>' +
+          (boughtCount > 0 ? '<button type="button" class="btn ghost sm" onclick="clearBoughtShopping()">' + t('Wyczyść kupione', 'Clear bought') + '</button>' : '') +
+          '</div>' +
+          '<div class="form-row">' +
+          '<input id="shopIn" placeholder="' + t('Dodaj produkt...', 'Add item...') + '" />' +
+          '<button type="button" class="btn gold sm" onclick="addShoppingItem()">' + t('Dodaj', 'Add') + '</button>' +
+          '</div>' +
+          shopRows +
+          '</div>';
+      } else {
+        var targetKcal = calcTdee();
+        var consumed = 0;
+        var calRows = '';
+        if (state.calorieLog.length) {
+          for (var c = 0; c < state.calorieLog.length; c++) {
+            var ce = state.calorieLog[c];
+            consumed += Number(ce.kcal) || 0;
+            calRows += '<div class="row"><strong>' + ce.name + '</strong>' +
+              '<div class="row-right"><span class="muted">' + ce.kcal + ' kcal</span>' +
+              '<button type="button" class="btn ghost sm" onclick="deleteCalorieEntry(' + ce.id + ')">×</button></div></div>';
+          }
+        } else {
+          calRows = '<p class="muted">' + t('Brak wpisów na dzisiaj.', 'No entries for today.') + '</p>';
+        }
+        var left = targetKcal - consumed;
+        var pct = targetKcal > 0 ? Math.min(100, Math.round((consumed / targetKcal) * 100)) : 0;
+
+        bodyHtml = '<div class="card">' +
+          '<p class="label">' + t('Licznik kalorii (wg CMP z kalkulatora)', 'Calorie counter (by TDEE)') + '</p>' +
+          '<div class="val">' + consumed + ' <span style="font-size:14px;color:var(--muted);font-weight:400">/ ' + targetKcal + ' kcal</span></div>' +
+          '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
+          '<div class="grid2">' +
+          '<div class="mini-stat"><span class="muted">' + t('Postęp', 'Progress') + '</span><strong>' + pct + '%</strong></div>' +
+          '<div class="mini-stat"><span class="muted">' + (left >= 0 ? t('Pozostało', 'Remaining') : t('Ponad cel', 'Over goal')) + '</span><strong>' + Math.abs(left) + ' kcal</strong></div>' +
+          '</div></div>' +
+          '<div class="card">' +
+          '<p class="label">' + t('Dodaj posiłek na dzisiaj', 'Add meal for today') + '</p>' +
+          '<div class="form-row">' +
+          '<input id="calName" placeholder="' + t('Co zjedzono?', 'What did you eat?') + '" />' +
+          '<input id="calKcal" type="number" min="1" placeholder="kcal" style="flex:0 0 95px" />' +
+          '<button type="button" class="btn gold sm" onclick="addCalorieEntry()">' + t('Dodaj', 'Add') + '</button>' +
+          '</div>' +
+          calRows +
+          '</div>';
+      }
+
+      return tabsHtml + bodyHtml;
+    }
 
     function viewCalculators() {
       var c = state.calc;
