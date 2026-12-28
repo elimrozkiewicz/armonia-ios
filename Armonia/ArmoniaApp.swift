@@ -77,12 +77,20 @@ struct SplashView: View {
     }
 }
 
-struct WeekEntry: Identifiable {
-    let id = UUID()
+struct WeekEntry: Identifiable, Codable {
+    let id: UUID
     let dayOffset: Int
     var title: String
     var category: String
     var done: Bool
+
+    init(id: UUID = UUID(), dayOffset: Int, title: String, category: String, done: Bool) {
+        self.id = id
+        self.dayOffset = dayOffset
+        self.title = title
+        self.category = category
+        self.done = done
+    }
 }
 
 struct HomeView: View {
@@ -92,15 +100,13 @@ struct HomeView: View {
     @AppStorage("waterGlasses") private var waterGlasses = 0
     @AppStorage("stepCount") private var stepCount = 0
     @AppStorage("quoteFavorite") private var quoteFavorite = false
+    @AppStorage("weekEntriesJSON") private var weekEntriesJSON = ""
 
     @State private var showSettings = false
     @State private var activeCategory: ArmoniaCategory? = nil
     @State private var selectedDayOffset = 0
     @State private var newEntryText = ""
-    @State private var entries: [WeekEntry] = [
-        WeekEntry(dayOffset: 0, title: "Poranna rutyna", category: "Nawyki", done: false),
-        WeekEntry(dayOffset: 0, title: "Wieczorna wdzięczność", category: "Medytacja", done: false)
-    ]
+    @State private var entries: [WeekEntry] = []
 
     private var quoteText: String {
         language == .pl
@@ -227,6 +233,7 @@ struct HomeView: View {
                                     guard !trimmed.isEmpty else { return }
                                     let catName = activeCategory?.title(language: language) ?? (language == .pl ? "Ogólne" : "General")
                                     entries.append(WeekEntry(dayOffset: selectedDayOffset, title: trimmed, category: catName, done: false))
+                                    saveEntries()
                                     newEntryText = ""
                                 }
                                 .buttonStyle(.borderedProminent)
@@ -243,6 +250,7 @@ struct HomeView: View {
                                     HStack {
                                         Button {
                                             entries[idx].done.toggle()
+                                            saveEntries()
                                         } label: {
                                             Image(systemName: entries[idx].done ? "checkmark.circle.fill" : "circle")
                                                 .foregroundStyle(entries[idx].done ? ArmoniaPalette.forestDark : ArmoniaPalette.gold)
@@ -269,6 +277,9 @@ struct HomeView: View {
                     }
                     .padding(16)
                 }
+            }
+            .onAppear {
+                loadEntries()
             }
             .navigationDestination(item: $activeCategory) { category in
                 CategoryDetailView(category: category, language: language)
@@ -317,6 +328,25 @@ struct HomeView: View {
                     entries: $entries
                 )
             }
+        }
+    }
+
+    private func loadEntries() {
+        guard !weekEntriesJSON.isEmpty,
+              let data = weekEntriesJSON.data(using: .utf8),
+              let decoded = try? JSONDecoder().decode([WeekEntry].self, from: data) else {
+            entries = [
+                WeekEntry(dayOffset: 0, title: "Poranna rutyna", category: "Nawyki", done: false),
+                WeekEntry(dayOffset: 0, title: "Wieczorna wdzięczność", category: "Medytacja", done: false)
+            ]
+            return
+        }
+        entries = decoded
+    }
+
+    private func saveEntries() {
+        if let data = try? JSONEncoder().encode(entries) {
+            weekEntriesJSON = String(decoding: data, as: UTF8.self)
         }
     }
 
@@ -406,65 +436,4 @@ struct SettingsView: View {
                     }
                 }
 
-                Section(language == .pl ? "Kopia zapasowa (hasło)" : "Encrypted backup (password)") {
-                    SecureField(language == .pl ? "Hasło kopii zapasowej" : "Backup password", text: $backupPassword)
-
-                    HStack {
-                        Button(language == .pl ? "Szyfruj" : "Encrypt") {
-                            do {
-                                let payload = ArmoniaBackupPayload(
-                                    createdAt: Date(),
-                                    language: language.rawValue,
-                                    waterGlasses: waterGlasses,
-                                    stepCount: stepCount,
-                                    quoteFavorite: quoteFavorite,
-                                    notes: entries.map(\.title)
-                                )
-                                let data = try BackupService.encrypt(payload: payload, password: backupPassword)
-                                backupBlob = String(decoding: data, as: UTF8.self)
-                                statusMessage = language == .pl ? "Utworzono zaszyfrowaną kopię." : "Encrypted backup created."
-                            } catch {
-                                statusMessage = error.localizedDescription
-                            }
-                        }
-
-                        Spacer()
-
-                        Button(language == .pl ? "Odszyfruj" : "Decrypt") {
-                            do {
-                                guard let data = backupBlob.data(using: .utf8) else { return }
-                                let payload = try BackupService.decrypt(data: data, password: backupPassword)
-                                waterGlasses = payload.waterGlasses
-                                stepCount = payload.stepCount
-                                quoteFavorite = payload.quoteFavorite
-                                statusMessage = language == .pl ? "Przywrócono dane z kopii." : "Backup restored."
-                            } catch {
-                                statusMessage = error.localizedDescription
-                            }
-                        }
-                    }
-
-                    if !backupBlob.isEmpty {
-                        TextEditor(text: $backupBlob)
-                            .frame(height: 90)
-                            .font(.caption2)
-                    }
-                }
-
-                if !statusMessage.isEmpty {
-                    Section {
-                        Text(statusMessage)
-                            .font(.footnote)
-                            .foregroundStyle(ArmoniaPalette.forestDark)
-                    }
-                }
-            }
-            .navigationTitle(language == .pl ? "Ustawienia" : "Settings")
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(language == .pl ? "Gotowe" : "Done") { dismiss() }
-                }
-            }
-        }
-    }
-}
+                Section(language == .pl ? "Kopia zapasowa (hasło)" : "Encrypted backup
